@@ -11,6 +11,14 @@ cases = ["/work/cryptix/", "/work/devhacks/"]
 paths = nav + cases
 assert {p.parent.as_posix().removeprefix("dist") + "/" for p in Path("dist").rglob("index.html")} == set(paths)
 
+def wait_for_print():
+    # Wait through reveal and the named poster animation, including history restores.
+    page.evaluate("""async () => {
+        await document.fonts.ready
+        await new Promise(requestAnimationFrame)
+        await window.printReady
+    }""")
+
 def shot(name):
     page.screenshot(path=out/f"{width}-{name}.jpg")
 
@@ -26,13 +34,15 @@ with sync_playwright() as p:
     browser = p.chromium.launch(channel="chromium", headless=True)
     for width,height in [(1440,900),(390,844),(1024,768)]:
         page = browser.new_page(viewport=dict(width=width,height=height),device_scale_factor=.65)
+        page.add_init_script("""addEventListener('pagereveal',e=>{
+            window.printReady=e.viewTransition?.finished
+        })""")
         errors = []
-        page.on("pageerror",lambda err: errors.append(str(err)))
+        page.on("pageerror",lambda err: errors.append(f"{page.url} {err}"))
         page.on("response",lambda res: errors.append(res.url) if res.status >=400 else None)
         for i,path in enumerate(paths):
             page.goto(base+path)
-            page.evaluate("document.fonts.ready")
-            page.wait_for_timeout(100)
+            wait_for_print()
             assert page.locator("h1").count()==1
             for selector in ("details nav a","footer nav a"):
                 assert page.locator(selector).evaluate_all("els=>els.map(a=>a.pathname)")==nav
@@ -42,6 +52,12 @@ with sync_playwright() as p:
             if path=="/about/":
                 assert page.locator("h1").inner_text().upper().split()==["ABOUT","AKSHAT","SINGH"]
                 assert "9.35" in page.locator(".education").inner_text()
+                assert page.locator(".bio h2").evaluate("""el=>{
+                    const [prediction,action]=[...el.children].map(line=>line.getBoundingClientRect())
+                    return getComputedStyle(el.children[0]).display==="block" &&
+                        prediction.top>=el.getBoundingClientRect().top+parseFloat(getComputedStyle(el).fontSize) &&
+                        action.top>=prediction.bottom-1
+                }"""), "Overlapping headline strips"
                 page.locator(".education").scroll_into_view_if_needed()
                 shot("education")
             if path=="/projects/":
@@ -53,6 +69,23 @@ with sync_playwright() as p:
                 assert page.locator("article").count()==2
             if path=="/recognition/":
                 assert page.locator(".wall li").count()==4
+                assert page.locator('.wall a[href^="mailto:"]').count()==3
+                assert page.locator('.wall a[href^="https://drive.google.com/"]').count()==1
+                assert "1DTp1gLp9HM6II0sioCB-mGu2Rq33gLvQ" in page.locator(".wall li").nth(2).locator("a").get_attribute("href")
+            if path==cases[0]:
+                assert page.locator(".sheet").evaluate("""el=>{
+                    const scene=el.parentElement.getBoundingClientRect()
+                    return [...el.children].every(line=>{
+                        const r=line.getBoundingClientRect()
+                        return r.top>=scene.top && r.bottom<=scene.bottom && r.left>=0 && r.right<=innerWidth
+                    })
+                }"""), "Clipped stencil"
+            if path in ("/","/experience/"):
+                assert page.locator(".track.weather").count()==1
+                scroll(0)
+                assert page.locator("canvas").evaluate("el=>el.toDataURL().length>10000")
+                scroll(.16)
+                assert page.locator(".origin" if i==0 else ".scene h1").evaluate("el=>getComputedStyle(el).opacity==='0'")
             if page.locator(".track").count():
                 frame=None
                 for pos in [.5,1,.5,0]:
@@ -66,6 +99,7 @@ with sync_playwright() as p:
                     if path in ["/about/",cases[0]]:
                         assert abs(page.locator(".scene .photo").bounding_box()["y"]-page.locator("header").bounding_box()["height"])<2
         page.goto(base)
+        wait_for_print()
         page.locator(".feature").evaluate("el=>scrollTo(0,el.offsetTop-90)")
         page.wait_for_timeout(200)
         shot("feature")
@@ -79,17 +113,17 @@ with sync_playwright() as p:
         page.locator("summary").click()
         page.locator("details a").nth(3).click()
         page.wait_for_url(base+nav[3])
-        page.wait_for_timeout(850)
+        wait_for_print()
         for j,url in enumerate(cases):
             link=page.locator(".posters a").nth(j)
             link.evaluate("el=>el.scrollIntoView({block:'center',behavior:'instant'})")
             before=page.evaluate("scrollY")
             link.click()
             page.wait_for_url(base+url)
-            page.wait_for_timeout(850)
+            wait_for_print()
             page.go_back()
             page.wait_for_url(base+nav[3])
-            page.wait_for_timeout(850)
+            wait_for_print()
             assert abs(page.evaluate("scrollY")-before)<3, (width,j,before,page.evaluate("scrollY"))
         page.emulate_media(reduced_motion="reduce")
         page.goto(base+nav[4])

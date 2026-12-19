@@ -248,12 +248,7 @@ article h2,
 .print:before {
   filter: drop-shadow(1.8px -1px #281b1166);
 }
-.wall li:nth-child(odd) strong {
-  transform: rotate(-2deg);
-}
-.wall li:nth-child(even) strong {
-  transform: rotate(1.6deg);
-}
+
 .front,
 .end {
   background: var(--paper);
@@ -274,7 +269,7 @@ article h2,
 }
 .print:after {
   inset: 0;
-  background: url(/assets/block.png) bottom right/100% 100% no-repeat;
+  background: url(/assets/block.png) bottom right/contain no-repeat;
 }
 .print:before {
   width: 56%;
@@ -363,8 +358,7 @@ article h2,
   font-size: 17vw;
 }
 .photo,
-.panels,
-.wall li:before {
+.panels {
   position: absolute;
   inset: 0;
   background-image: url(/assets/city.png);
@@ -424,7 +418,8 @@ canvas {
 .panels b {
   display: block;
   position: absolute;
-  bottom: calc(10% + min(1, var(--p) * (1 + var(--i) * 0.55)) * 41%);
+  bottom: 10%;
+  translate: 0 calc(-1 * min(1, var(--p) * (1 + var(--i) * 0.55)) * 36cqh);
   background: var(--red);
   width: 100%;
   text-align: center;
@@ -532,7 +527,6 @@ article {
   display: grid;
   grid-template-columns: 30% 1fr;
   gap: 4vw;
-  border-top: 2px solid;
 }
 article > small {
   color: #982315;
@@ -589,39 +583,6 @@ figure {
   font-size: 18vw;
   text-align: center;
   margin-block: 4vw;
-}
-.wall ol {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-}
-.wall li {
-  position: relative;
-  isolation: isolate;
-  min-height: 65svh;
-  padding: 2vw;
-  border: 1px solid;
-  overflow: hidden;
-}
-.wall li:nth-child(even) {
-  padding-top: 10vw;
-}
-.wall li:before {
-  content: "";
-  background-position: right bottom;
-  opacity: 0.45;
-  z-index: -1;
-  background-size: auto 180%;
-  mask-image: linear-gradient(transparent 50%, black);
-}
-.wall strong {
-  font-size: 7.1vw;
-  color: var(--red);
-  display: block;
-  max-width: 4em;
-}
-.wall h2 {
-  font-size: 3vw;
-  margin: 1em 0 0.4em;
 }
 .end {
   justify-content: center;
@@ -789,7 +750,7 @@ figure {
   }
   .sheet h1,
   .sheet div {
-    transform: scaleY(2.3);
+    transform: scaleY(1.5);
   }
   article {
     display: block;
@@ -802,24 +763,6 @@ figure {
   .metrics {
     font-size: 14vw;
   }
-  .wall ol {
-    display: block;
-  }
-  .wall li,
-  .wall li:nth-child(even) {
-    min-height: 42svh;
-    padding: 7vw;
-  }
-  .wall strong {
-    font-size: 18vw;
-    max-width: none;
-  }
-  .wall h2 {
-    font-size: 8vw;
-  }
-  .wall li:before {
-    background-size: 202% auto;
-  }
 }
 .towers .cue {
   bottom: auto;
@@ -830,21 +773,6 @@ figure {
   transform: rotate(-1.7deg);
   transform-origin: bottom left;
   box-shadow: 0.045em 0.035em 0 var(--red);
-}
-.wall li:before {
-  mask-image: linear-gradient(transparent 45%, black 85%);
-}
-.wall li:nth-child(2):before {
-  background-position: 82% bottom;
-}
-.wall li:nth-child(3):before {
-  background-position: 69% bottom;
-}
-.wall li:nth-child(4):before {
-  background-position: 54% bottom;
-}
-.wall li:nth-child(even):before {
-  mask-image: linear-gradient(transparent 55%, black);
 }
 .sheet {
   transform: translateY(calc(-100% * var(--p))) rotate(-1deg);
@@ -945,7 +873,8 @@ figure {
     top: 50%;
   }
   .panels b {
-    bottom: calc(19% + min(1, var(--p) * (1 + var(--i) * 0.55)) * 32%);
+    bottom: 19%;
+    translate: 0 calc(-1 * min(1, var(--p) * (1 + var(--i) * 0.55)) * 14cqh);
   }
   .active .study {
     left: 7%;

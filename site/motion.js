@@ -5,7 +5,7 @@ document.addEventListener("click", (e) => {
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && menu.open) {
     menu.open = false;
-    menu.querySelector("summary").focus();
+    menu.querySelector("summary").focus({ preventScroll: true });
   }
 });
 const clock = document.querySelector(".location time");
@@ -88,135 +88,298 @@ const clamp = (x) => Math.min(1, Math.max(0, x));
 const smooth = (t) => clamp(t) ** 2 * (3 - 2 * clamp(t));
 let w, h;
 
-// Measure the browser's baseline and rasterize each line in scene coordinates.
-let words = [], sprites = [];
+// Tile the actual glyph ink once at layout time. A tile is either on the
+// page or in flight. Scroll position alone determines its state in both directions.
+let flow;
+function inkLayer() {
+  const layer = document.createElement("canvas");
+  layer.width = w;
+  layer.height = h;
+  return layer.getContext("2d", { willReadFrequently: true });
+}
+
 function sampleLine(selector) {
   const el = document.querySelector(selector);
   const style = getComputedStyle(el);
+  const bounds = canvas.getBoundingClientRect();
   const marker = document.createElement("span");
   marker.style.display = "inline-block";
   el.append(marker);
-  const base = marker.getBoundingClientRect().top - canvas.getBoundingClientRect().top;
+  const baseline = marker.getBoundingClientRect().top - bounds.top;
   marker.remove();
   const range = document.createRange();
   range.selectNodeContents(el);
-  const left = range.getBoundingClientRect().left - canvas.getBoundingClientRect().left;
-  const mask = document.createElement("canvas");
-  mask.width = w;
-  mask.height = h;
-  const c = mask.getContext("2d");
+  const x = range.getBoundingClientRect().left - bounds.left;
+  const c = inkLayer();
   c.font = style.fontSize + " Anton";
   c.letterSpacing = style.letterSpacing;
-  c.fillText(el.textContent.toUpperCase(), left, base);
-  const pixels = c.getImageData(0,0,w,h).data;
-  const points = [];
-  const step = Math.max(2, Math.floor(w/360));
-  for(let x=0;x<w;x+=step)
-    for(let y=0;y<h;y+=step)
-      if(pixels[(y*w+x)*4+3]>180) points.push([x,y]);
-  return points;
-}
-function prepareWords() {
-  words = [];
-  if(reduced.matches || !w || !h) return;
-  const start = sampleLine(home ? ".origin" : ".scene h1");
-  const end = sampleLine(home ? ".intro h2" : ".assembly");
-  if(!start.length || !end.length) return;
-  sprites = vocabulary.map((word,i)=>{
-    const sprite = document.createElement("canvas");
-    const size = Math.max(10,w*.008);
-    sprite.height = Math.ceil(size*1.4);
-    sprite.width = Math.ceil(size*.63*word.length);
-    const ink = sprite.getContext("2d");
-    ink.font = "bold "+size+"px monospace";
-    ink.fillStyle = i%3 ? "#eeeae0" : "#ff4125";
-    ink.fillText(word,0,size);
-    return sprite;
-  });
-  const count = Math.min(700,Math.round(w*.45));
-  for(let i=0;i<count;i++){
-    const u=(i+.5)/count;
-    words.push([...start[Math.floor(u*start.length)],...end[Math.floor(u*end.length)]]);
+  c.fillStyle = style.color;
+  c.fillText(el.textContent.toUpperCase(), x, baseline);
+  const pixels = c.getImageData(0, 0, w, h).data;
+  const size = Math.max(3, Math.ceil(Math.sqrt((w * h) / 22000)));
+  const cols = Math.ceil(w / size) + 2;
+  const rows = Math.ceil(h / size) + 2;
+  const depth = new Uint16Array(cols * rows);
+  const tiles = [];
+  // Distance from bare paper gives the erosion order, including the counters.
+  for (let j = 1; j < rows - 1; j++) {
+    for (let i = 1; i < cols - 1; i++) {
+      const left = (i - 1) * size,
+        top = (j - 1) * size,
+        k = j * cols + i;
+      let ink = 0,
+        sx = 0,
+        sy = 0;
+      for (let y = top; y < Math.min(top + size, h); y++) {
+        for (let x = left; x < Math.min(left + size, w); x++) {
+          if (pixels[(y * w + x) * 4 + 3]) {
+            ink++;
+            sx += x;
+            sy += y;
+          }
+        }
+      }
+      if (!ink) continue;
+      depth[k] = 1 + Math.min(depth[k - 1], depth[k - cols]);
+      tiles.push({ k, left, top, x: sx / ink, y: sy / ink });
+    }
   }
+  let max = 1;
+  for (let i = tiles.length - 1; i >= 0; i--) {
+    const { k } = tiles[i];
+    depth[k] = Math.min(depth[k], 1 + depth[k + 1], 1 + depth[k + cols]);
+    max = Math.max(max, depth[k]);
+  }
+  for (const tile of tiles) {
+    const { k, x, y } = tile;
+    const grain =
+      Math.sin(k * 13.47) * 0.07 + Math.sin(x * 0.08 + y * 0.051) * 0.065;
+    tile.release = 0.39 * clamp(0.13 + (0.78 * (depth[k] - 1)) / max + grain);
+    tile.angle = Math.atan2(
+      depth[k - cols] - depth[k + cols],
+      depth[k - 1] - depth[k + 1],
+    );
+  }
+  tiles.sort((a, b) => a.left - b.left || a.top - b.top);
+  return { image: c.canvas, tiles, size };
 }
 const vocabulary = home
   ? ["DATA", "MODELS", "EVIDENCE", "PREDICTION", "SIGNALS", "SYSTEMS", "MUMBAI"]
   : ["ONBOARDING", "NAVIGATION", "WORKFLOW", "EXECUTION", "DEBUGGING", "DOM"];
-function curl(p) {
-  if(p<=0 || p>=1) return;
-  ctx.globalAlpha=smooth(p*6)*smooth((1-p)*6);
-  words.forEach(([x,y,X,Y],i)=>{
-    const t=smooth((p-.12*x/w)/.88);
-    const swell=Math.sin(Math.PI*t);
-    const angle=5*x/w+7*y/h+5*t+Math.sin(i*13)*.36;
-    const radius=swell*Math.min(w,h)*(.18+.12*Math.cos(i*7));
-    const px=x+(X-x)*t+radius*Math.cos(angle);
-    const py=y+(Y-y)*t+radius*Math.sin(angle);
-    const sprite = sprites[i%sprites.length];
-    const scale = .08+swell*(i%4 ? .34 : .96);
-    const width = sprite.width*scale, height = sprite.height*scale;
-    ctx.drawImage(sprite,px-width/2,py-height/2,width,height);
-  });
-  ctx.globalAlpha=1;
+
+function prepareWords() {
+  flow = null;
+  if (!reduced.matches && w && h) {
+    const start = sampleLine(home ? ".origin" : ".scene h1");
+    const end = sampleLine(home ? ".intro h2" : ".assembly");
+    const count = Math.max(start.tiles.length, end.tiles.length);
+    if (start.tiles.length && end.tiles.length) {
+      const particles = Array.from({ length: count }, (_, i) => {
+        const a = start.tiles[Math.floor((i * start.tiles.length) / count)];
+        const b = end.tiles[Math.floor((i * end.tiles.length) / count)];
+        return {
+          a,
+          b,
+          spin: Math.sin(i * 47) * 1.8,
+          reach: 0.09 + 0.16 * (1 + Math.cos(i * 5)) * 0.5,
+        };
+      });
+      // Rasterize each colour once, keeping text layout out of the scroll loop.
+      const fontSize = Math.max(11, Math.round(w * 0.008));
+      const labels = inks.map((color) =>
+        vocabulary.map((word) => {
+          const sprite = document.createElement("canvas");
+          sprite.width = Math.ceil(fontSize * 0.62 * word.length);
+          sprite.height = fontSize + 4;
+          const c = sprite.getContext("2d");
+          c.font = "bold " + fontSize + "px monospace";
+          c.fillStyle = color;
+          c.fillText(word, 0, fontSize);
+          return sprite;
+        }),
+      );
+      flow = { start, end, particles, labels };
+    }
+  }
+  track.classList.toggle("weather", !!flow);
 }
 
-// The wet front is a sum of narrow drops. It clips the new lettering
-// at the same coordinates as the ink, even when scrolling backwards.
-function bleed(p) {
-  const red = "#d82211";
+const inks = ["#eae5d9", "#ffce99", "#ff9d57", "#ff7139", "#ff4829", "#fc3924"];
+function curl(p) {
+  if (!flow) return;
+  const { start, end, particles } = flow;
+  const { size } = start;
+  if (p === 0 || p === 1) {
+    ctx.drawImage(p === 0 ? start.image : end.image, 0, 0);
+    return;
+  }
+  // Paint only unreleased or settled pieces. Each tile is printed exactly
+  // once, even where several strands converge on a smaller destination.
+  const plate = p < 0.5 ? start : end;
+  const time = p < 0.5 ? p : 1 - p;
+  for (const tile of plate.tiles) {
+    if (tile.release < time) continue;
+    const { left, top } = tile;
+    ctx.drawImage(plate.image, left, top, size, size, left, top, size, size);
+  }
+
+  for (let i = 0; i < particles.length; i++) {
+    const { a, b, spin, reach } = particles[i];
+    const t = (p - a.release) / (1 - b.release - a.release);
+    if (t <= 0 || t >= 1) continue;
+    const mix = smooth(t);
+    const swell = Math.sin(Math.PI * t);
+    const radius = swell * reach * Math.min(w, h);
+    const angle =
+      (1 - mix) * a.angle + mix * b.angle + spin * swell + Math.sin(t * 6.28);
+    const x = a.x + (b.x - a.x) * mix + Math.cos(angle) * radius;
+    const y = a.y + (b.y - a.y) * mix + Math.sin(angle) * radius;
+    const shade = Math.round(
+      (inks.length - 1) * clamp(t + 0.12 * spin * swell),
+    );
+    if (i % 13 === 0 && swell > 0.48) {
+      const label = flow.labels[shade][i % vocabulary.length];
+      const width = Math.ceil(label.width * smooth((swell - 0.48) * 2));
+      ctx.drawImage(
+        label,
+        Math.round(x - width / 2),
+        Math.round(y - label.height / 2),
+        width,
+        label.height,
+      );
+    } else {
+      ctx.fillStyle = inks[shade];
+      const chip = Math.round(size * (1 - 0.77 * swell));
+      ctx.fillRect(
+        Math.round(x - chip * 0.5),
+        Math.round(y - chip * 0.5),
+        chip,
+        chip,
+      );
+    }
+  }
+}
+
+// Sample the lower silhouette of SIGNAL. Only uninterrupted runs of ink
+// can support a neck, so no drop can hang from a counter or letter gap.
+let signal;
+function prepareSignal() {
+  const c = inkLayer();
   const size = Math.min(w * 0.32, h * 0.4);
-  ctx.textAlign = "center";
-  ctx.font = size + "px Anton";
-  const width = ctx.measureText("SIGNAL").width;
-  const baseline =
-    h * 0.06 + size * 0.86 - smooth((p - 0.65) * 3) * (size + h * 0.07);
-  ctx.fillStyle = red;
-  ctx.fillText("SIGNAL", w / 2, baseline);
-  const drops = [
-    0.065, 0.165, 0.235, 0.32, 0.39, 0.46, 0.56, 0.69, 0.79, 0.86, 0.95,
-  ];
-  drops.forEach((offset, i) => {
-    const x = (w - width) / 2 + offset * width;
-    const r = size * (0.012 + 0.012 * (1 + Math.cos(i * 5)));
-    const t = smooth((p - 0.07 * (i % 5)) * (1.5 + 0.58 * Math.cos(i * 3)));
-    const end = baseline + (h * (0.55 + 0.09 * Math.cos(i * 4)) - baseline) * t;
-    if (!t) return;
-    ctx.beginPath();
-    ctx.moveTo(x - r * 1.9, baseline - size * 0.035);
-    ctx.bezierCurveTo(x, baseline, x - r * 0.38, end - r * 3, x - r, end);
-    ctx.arc(x, end, r, Math.PI, 0, true);
-    ctx.bezierCurveTo(
-      x + r * 0.38,
-      end - r * 3,
-      x,
-      baseline,
-      x + r * 1.9,
-      baseline - size * 0.035,
+  c.font = size + "px Anton";
+  c.textAlign = "center";
+  c.fillStyle = "#d82211";
+  c.fillText("SIGNAL", w / 2, h * 0.06 + size * 0.86);
+  const { data } = c.getImageData(0, 0, w, h);
+  const bottoms = new Int32Array(w);
+  const spans = [];
+  let start = 0;
+  for (let x = 0; x < w; x++) {
+    for (let y = Math.floor(h * 0.49); y > 0; y--) {
+      if (data[4 * (y * w + x) + 3] > 190) {
+        bottoms[x] = y;
+        break;
+      }
+    }
+    if (!bottoms[x] || Math.abs(bottoms[x] - bottoms[x - 1]) > size * 0.065) {
+      if (x - start > size * 0.055) spans.push([start, x]);
+      start = bottoms[x] ? x : x + 1;
+    }
+  }
+  const drops = [];
+  for (const [left, right] of spans) {
+    const n = Math.ceil((right - left) / (size * 0.26));
+    for (let j = 0; j < n; j++) {
+      const i = drops.length;
+      const x = Math.floor(left + ((j + 0.5) * (right - left)) / n);
+      const r = Math.min(
+        ((right - left) / n) * 0.21,
+        size * (0.023 + 0.009 * Math.cos(i * 5)),
+      );
+      const delay = 0.035 + 0.22 * (0.5 + 0.5 * Math.sin(i * 17));
+      drops.push({
+        x,
+        y: bottoms[x] - r * 0.75,
+        r,
+        delay,
+        hit: delay + 0.32 + 0.05 * Math.sin(i * 4),
+      });
+    }
+  }
+  signal = { image: c.canvas, drops };
+}
+
+function bleed(p) {
+  if (!signal) return;
+  const sink = h * 0.38 * smooth((p - 0.62) / 0.31);
+  ctx.drawImage(signal.image, 0, sink);
+  ctx.fillStyle = "#d82211";
+  const pool = new Path2D();
+  const rise = smooth((p - 0.45) / 0.54);
+  const floor = h * 0.96;
+  for (const { x, y, r, delay, hit } of signal.drops) {
+    if (p <= delay) continue;
+    const t = clamp((p - delay) / (hit - delay));
+    const top = y + sink;
+    const radius = r * smooth(t * 5);
+    // Surface tension holds a short tail on the letter. The lower bulb
+    // pinches free and accelerates into its own part of the pool.
+    const pinch = smooth((t - 0.36) / 0.21);
+    const stretch = Math.min(h * 0.14, r * 9);
+    const tip = top + stretch * t + (floor - top - stretch) * t * t * t;
+    const tail = tip - (tip - top) * pinch;
+    const bulb = radius * (1 - 0.68 * pinch);
+    const neck = radius * (0.66 - 0.5 * t);
+    const draw = new Path2D();
+    draw.moveTo(x - 1.7 * radius, top);
+    draw.bezierCurveTo(
+      x - neck,
+      top + radius,
+      x - neck,
+      tail - bulb,
+      x - bulb,
+      tail,
     );
-    ctx.fill();
-  });
-  if (p < 0.46) return;
-  const spread = smooth((p - 0.46) / 0.5);
-  const ink = new Path2D();
-  drops.forEach((offset, i) => {
-    const x = (w - width) / 2 + offset * width;
-    const y = h * (0.55 + 0.09 * Math.cos(i * 4));
-    const grow = smooth(
-      (spread - 0.08 * (i % 5) - 0.13 * (1 - Math.cos(i * 3))) * 1.8,
+    draw.arc(x, tail, bulb, Math.PI, 0, true);
+    draw.bezierCurveTo(
+      x + neck,
+      tail - bulb,
+      x + neck,
+      top + radius,
+      x + 1.7 * radius,
+      top,
     );
-    if (!grow) return;
-    const radius = grow * (0.5 + 0.26 * Math.sin(i * 5 + 1));
-    ink.moveTo(x + w * radius, y);
-    ink.ellipse(x, y, w * radius, h * radius, 0, 0, Math.PI * 2);
-  });
-  ctx.fill(ink);
+    ctx.fill(draw);
+    if (pinch > 0 && t < 1) {
+      ctx.beginPath();
+      ctx.ellipse(
+        x,
+        tip,
+        radius * (1 - 0.22 * pinch),
+        radius * (1 + 0.65 * pinch),
+        0,
+        0,
+        Math.PI * 2,
+      );
+      ctx.fill();
+    }
+    if (p < hit) continue;
+    const spread = smooth((p - hit) / 0.34);
+    const width = radius + spread * (w * 0.21 + rise * w * 0.58);
+    const height =
+      radius + spread * (Math.min(h * 0.13, w * 0.08) + rise * h * 1.08);
+    pool.moveTo(x + width, floor);
+    pool.ellipse(x, floor, width, height, 0, 0, 2 * Math.PI);
+  }
+  ctx.fill(pool);
   ctx.save();
-  ctx.clip(ink);
+  ctx.clip(pool);
   ctx.fillStyle = "#eeeae0";
-  const textSize = Math.min(w * 0.153, h * 0.167);
-  ctx.font = textSize + "px Anton";
+  ctx.textAlign = "center";
+  const size = Math.min(w * 0.153, h * 0.167);
+  ctx.font = size + "px Anton";
   ["WHEN SHOULD", "A MODEL STAY", "SILENT?"].forEach((line, i) => {
-    ctx.fillText(line, w * 0.5, h * 0.61 + (i - 0.55) * textSize, w * 0.93);
+    ctx.fillText(line, w * 0.5, h * 0.61 + (i - 0.55) * size, w * 0.93);
   });
   ctx.restore();
 }
@@ -242,6 +405,7 @@ function draw() {
   if (p === lastProgress) return;
   lastProgress = p;
   track.style.setProperty("--p", p);
+  if (home) canvas.toggleAttribute("data-settled", p >= 0.7375);
   if (ctx) {
     ctx.clearRect(0, 0, w, h);
     if (document.body.classList.contains("signal")) bleed(p);
@@ -266,7 +430,9 @@ function setup() {
     canvas.width = w * ratio;
     canvas.height = h * ratio;
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.imageSmoothingEnabled = false;
     if (home || document.body.classList.contains("apollo")) prepareWords();
+    else if (!reduced.matches && w && h) prepareSignal();
   }
   requestDraw();
 }
@@ -283,11 +449,17 @@ if (window.Lenis) {
   let scroll;
   function configureScroll() {
     scroll?.destroy();
-    scroll = reduced.matches ? null : new Lenis({
-      autoRaf:true, lerp:.15, prevent: el => menu.contains(el)
-    });
+    scroll = reduced.matches
+      ? null
+      : new Lenis({
+          autoRaf: true,
+          lerp: 0.15,
+          prevent: (el) => menu.contains(el),
+        });
   }
   configureScroll();
   reduced.addEventListener("change", configureScroll);
-  menu.addEventListener("toggle", () => menu.open ? scroll?.stop() : scroll?.start());
+  menu.addEventListener("toggle", () =>
+    menu.open ? scroll?.stop() : scroll?.start(),
+  );
 }

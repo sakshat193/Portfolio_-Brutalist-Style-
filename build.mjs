@@ -68,7 +68,12 @@ const panels = Array.from(
 const honors = [
   ["First prize", "IndiaNext", "2025–26 / Build-Storm · 24-hour hackathon"],
   ["First position", "IIT (BHU)", "Jagriti ’25 / Impact Metrics"],
-  ["3rd place", "DevHacks", "2026 / 24-hour hackathon"],
+  [
+    "3rd place",
+    "DevHacks",
+    "2026 / 24-hour hackathon",
+    "https://drive.google.com/file/d/1DTp1gLp9HM6II0sioCB-mGu2Rq33gLvQ/view?usp=drivesdk",
+  ],
   ["First place", "DJS-Compute", "Co-Code"],
 ];
 const posters = projects
@@ -116,7 +121,7 @@ const stories = {
     `<section class="bio">
       <div class="bio-art"><div class="photo city"></div></div>
       <div class="bio-title"><small>01 / Background · Mumbai, IN</small>
-      <h2>From<br><b>prediction</b><br><span>to action.</span></h2></div>
+      <h2>From <b>prediction</b> <span>to action.</span></h2></div>
       <div class="bio-copy"><p>I study computer science and data science at DJSCE. I’m interested in the moment someone has to act on a model’s prediction.</p>
       <p>What makes a call suspicious? When should a model stay silent? I build interfaces and backend systems that show people the evidence behind those decisions.</p></div>
     </section>` +
@@ -237,7 +242,20 @@ const stories = {
         "Read the paper",
       ),
     ),
-  awards: `<section class="wall"><h1>Recognition</h1><ol>${honors.map(([rank, event, note]) => `<li><strong>${rank}</strong><h2>${event}</h2><small>${note}</small></li>`).join("")}</ol></section>`,
+  awards: `<section class="wall"><h1>Recognition</h1>
+    <ol>${honors
+      .map(([rank, event, note, certificate], i) => {
+        const request =
+          "mailto:" +
+          email +
+          "?subject=" +
+          encodeURIComponent(event + " certificate request");
+        return `<li><div class="award-art" aria-hidden="true"><div class="photo ${["blocks", "city", "hall", "train"][i]}"></div></div>
+        <div class="award-copy"><small>${number(i)} / 04</small>
+        <strong>${rank}</strong><h2>${event}</h2><p>${note}</p>
+        ${source(certificate || request, certificate ? "View certificate" : "Request certificate by email")}</div></li>`;
+      })
+      .join("")}</ol></section>`,
   contact: `<section class="end"><div class="print"></div><h1>Get in<br>touch</h1><div>${source("mailto:sakshat193@gmail.com", "sakshat193@gmail.com")}${source("https://www.linkedin.com/in/sakshat193/", "LinkedIn")}</div></section>`,
 };
 
@@ -270,7 +288,7 @@ for (const page of [...pages, ...projects]) {
 <link rel="preload" href="/assets/anton.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/pages.css">
 <script src="/gsap.min.js" defer></script>
-${id==="about"?'<script src="/lenis.min.js" defer></script>':""}
+<script src="/lenis.min.js" defer></script>
 <script src="/motion.js" defer></script></head>
 <body class="${id}" id="top">
 <a class="skip" href="#main">Skip to content</a>
