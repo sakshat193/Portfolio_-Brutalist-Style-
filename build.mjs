@@ -100,8 +100,8 @@ const stories = {
     ])}</nav>
     <div class="stamp" aria-hidden="true">01—07<br>PORTFOLIO / 26</div></section>
     ${stage(`<div class="origin" aria-hidden="true">Data</div><canvas aria-hidden="true"></canvas><div class="intro"><small>Mumbai / DJSCE</small><h2>Decisions</h2><p>I’m Akshat, a computer science and data science student in Mumbai. I build tools that help people investigate suspicious calls, work with unfamiliar code and interpret uncertain predictions.</p>${source("/about/", "About me")}</div>`, "Scroll to assemble")}
-    <section class="feature"><div class="feature-head"><h2>Selected work</h2>${source("/projects/", "All projects")}</div>
-    <div class="procession">${posters}</div></section>
+    <section class="feature"><div class="feature-stage"><div class="feature-head"><h2>Selected work</h2>${source("/projects/", "All projects")}</div>
+    <div class="procession">${posters}</div></div></section>
     <section class="highlights"><h2>In brief</h2>${[
       [2, "Apollo Global Management", "Agentic workflows · Summer internship"],
       [4, "Detecting hunger blindness", "Published research · Biosignals"],

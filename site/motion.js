@@ -23,7 +23,9 @@ setInterval(tick, 15000);
 const track = document.querySelector(".track");
 const canvas = document.querySelector("canvas");
 const ctx = canvas?.getContext("2d");
-const feature = document.querySelector(".feature");
+const fallbackRail = CSS.supports("animation-timeline: view()")
+  ? null
+  : document.querySelector(".procession");
 const home = document.body.classList.contains("cover");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const index = menu.querySelector("nav");
@@ -393,14 +395,15 @@ function draw() {
     (header - bounds.top) /
       Math.max(1, bounds.height - track.firstElementChild.offsetHeight),
   );
-  if (feature) {
-    const box = feature.getBoundingClientRect();
-    feature.style.setProperty(
-      "--slide",
-      clamp(
-        (header - box.top) / Math.max(1, box.height - innerHeight + header),
-      ),
-    );
+  if (fallbackRail) {
+    const stage = fallbackRail.parentElement;
+    if (getComputedStyle(stage).position === "sticky") {
+      const region = stage.parentElement.getBoundingClientRect();
+      const progress = clamp((header - region.top) / Math.max(1, region.height - stage.offsetHeight));
+      const edge = parseFloat(getComputedStyle(stage.firstElementChild).paddingLeft);
+      const travel = fallbackRail.offsetWidth - stage.clientWidth + edge * 2;
+      fallbackRail.style.transform = "translate3d(" + (edge - travel * progress) + "px,0,0)";
+    } else fallbackRail.style.removeProperty("transform");
   }
   if (p === lastProgress) return;
   lastProgress = p;
@@ -422,6 +425,7 @@ function requestDraw() {
 }
 function setup() {
   document.body.classList.toggle("active", !reduced.matches);
+  fallbackRail?.style.removeProperty("transform");
   lastProgress = undefined;
   if (ctx) {
     const ratio = Math.min(devicePixelRatio, 2);

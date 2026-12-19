@@ -103,6 +103,24 @@ with sync_playwright() as p:
         page.locator(".feature").evaluate("el=>scrollTo(0,el.offsetTop-90)")
         page.wait_for_timeout(200)
         shot("feature")
+        if width>760:
+            frames=page.evaluate("""async () => {
+                const section=document.querySelector('.feature')
+                const rail=section.querySelector('.procession')
+                const stage=rail.parentElement
+                const top=section.offsetTop-document.querySelector('header').offsetHeight
+                const frames=[]
+                for (const fraction of [0,.5,1,.5,0]) {
+                    scrollTo(0,top+fraction*(section.offsetHeight-stage.offsetHeight))
+                    await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
+                    const {x,y}=rail.getBoundingClientRect()
+                    frames.push([x,y])
+                }
+                return frames
+            }""")
+            x,y=zip(*frames)
+            assert max(y)-min(y)<2 and x[0]>x[1]>x[2], frames
+            assert abs(x[0]-x[4])<2 and abs(x[1]-x[3])<2, frames
         page.evaluate("scrollTo(0,document.body.scrollHeight)")
         shot("footer")
         page.locator("summary").click()

@@ -460,14 +460,26 @@ footer [aria-current] {
 }
 
 @media (min-width: 761px) and (min-height: 590px) and (prefers-reduced-motion: no-preference) {
+  @keyframes pass-posters {
+    from { transform: translate3d(var(--edge), 0, 0); }
+    to { transform: translate3d(calc(100cqw - 100% - var(--edge)), 0, 0); }
+  }
   .active .feature {
+    view-timeline: --selected-work block;
+    view-timeline-inset: var(--bar) 0px;
     height: 165svh;
     padding: 0;
     overflow: clip;
   }
-  .active .feature-head {
+  .active .feature-stage {
     position: sticky;
-    top: calc(var(--bar) + 3svh);
+    top: var(--bar);
+    height: var(--height);
+    container-type: inline-size;
+    padding-top: 3svh;
+  }
+  .active .feature-head {
+    height: 15svh;
     padding-inline: var(--edge);
     margin: 0;
   }
@@ -475,16 +487,38 @@ footer [aria-current] {
     font-size: min(8vw, 11svh);
   }
   .active .procession {
-    position: sticky;
-    top: calc(var(--bar) + 18svh);
+    will-change: transform;
     grid-template-columns: 63vw 63vw;
     width: max-content;
-    translate: calc(var(--edge) - (27.5vw + 2 * var(--edge)) * var(--slide, 0))
-      0;
+    transform: translate3d(var(--edge), 0, 0);
+  }
+  @supports (animation-timeline: view()) {
+    .active .procession {
+      animation: pass-posters linear both;
+      animation-timeline: --selected-work;
+      animation-range: contain 0% contain 100%;
+    }
   }
   .active .procession .poster {
     min-height: 0;
     height: 63svh;
+  }
+  /* A stationary pointer crosses both posters as the rail moves. Keep
+     the large painted layers stable and highlight only the link. */
+  .active .procession .poster .photo {
+    transform: none;
+    transition: none;
+  }
+  .active .procession .poster strong {
+    transition: none;
+    transform: rotate(-3deg);
+  }
+  .active .procession .towers-print strong {
+    transform: rotate(2deg);
+  }
+  .active .procession .poster:is(:hover, :focus-visible) span {
+    background: var(--paper);
+    color: var(--ink);
   }
   .procession .poster strong {
     font-size: min(17vw, 30svh);
