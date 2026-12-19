@@ -88,57 +88,76 @@ const clamp = (x) => Math.min(1, Math.max(0, x));
 const smooth = (t) => clamp(t) ** 2 * (3 - 2 * clamp(t));
 let w, h;
 
-// Run a deterministic flow through two counter-rotating vortices.
-// Each trajectory ends inside a sampled letter of WORKFLOW.
-let words = [];
+// Measure the browser's baseline and rasterize each line in scene coordinates.
+let words = [], sprites = [];
+function sampleLine(selector) {
+  const el = document.querySelector(selector);
+  const style = getComputedStyle(el);
+  const marker = document.createElement("span");
+  marker.style.display = "inline-block";
+  el.append(marker);
+  const base = marker.getBoundingClientRect().top - canvas.getBoundingClientRect().top;
+  marker.remove();
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  const left = range.getBoundingClientRect().left - canvas.getBoundingClientRect().left;
+  const mask = document.createElement("canvas");
+  mask.width = w;
+  mask.height = h;
+  const c = mask.getContext("2d");
+  c.font = style.fontSize + " Anton";
+  c.letterSpacing = style.letterSpacing;
+  c.fillText(el.textContent.toUpperCase(), left, base);
+  const pixels = c.getImageData(0,0,w,h).data;
+  const points = [];
+  const step = Math.max(2, Math.floor(w/360));
+  for(let x=0;x<w;x+=step)
+    for(let y=0;y<h;y+=step)
+      if(pixels[(y*w+x)*4+3]>180) points.push([x,y]);
+  return points;
+}
 function prepareWords() {
-  const sample = document.createElement("canvas");
-  sample.width = 600;
-  sample.height = 130;
-  const c = sample.getContext("2d");
-  c.font = "120px Anton";
-  c.textAlign = "center";
-  c.fillText(home ? "DATA" : "WORKFLOW", 300, 120, 575);
-  const pixels = c.getImageData(0, 0, 600, 130).data;
   words = [];
-  for (let y = 20; y < 120; y += 7) {
-    for (let x = 14; x < 590; x += 16) {
-      if (pixels[(600 * y + x) * 4 + 3]) words.push([x / 600, y / 130]);
-    }
+  if(reduced.matches || !w || !h) return;
+  const start = sampleLine(home ? ".origin" : ".scene h1");
+  const end = sampleLine(home ? ".intro h2" : ".assembly");
+  if(!start.length || !end.length) return;
+  sprites = vocabulary.map((word,i)=>{
+    const sprite = document.createElement("canvas");
+    const size = Math.max(10,w*.008);
+    sprite.height = Math.ceil(size*1.4);
+    sprite.width = Math.ceil(size*.63*word.length);
+    const ink = sprite.getContext("2d");
+    ink.font = "bold "+size+"px monospace";
+    ink.fillStyle = i%3 ? "#eeeae0" : "#ff4125";
+    ink.fillText(word,0,size);
+    return sprite;
+  });
+  const count = Math.min(700,Math.round(w*.45));
+  for(let i=0;i<count;i++){
+    const u=(i+.5)/count;
+    words.push([...start[Math.floor(u*start.length)],...end[Math.floor(u*end.length)]]);
   }
 }
 const vocabulary = home
   ? ["DATA", "MODELS", "EVIDENCE", "PREDICTION", "SIGNALS", "SYSTEMS", "MUMBAI"]
   : ["ONBOARDING", "NAVIGATION", "WORKFLOW", "EXECUTION", "DEBUGGING", "DOM"];
 function curl(p) {
-  const t = smooth(p / 0.9);
-  const drift = Math.sin(t * Math.PI);
-  ctx.textAlign = "center";
-  ctx.globalAlpha = smooth(p * 8) * (1 - smooth((p - 0.82) * 6));
-  words.forEach(([u, v], i) => {
-    const side = u < 0.5 ? -1 : 1;
-    const a = (u - 0.5) * 2.5 + v * 3 + side * t * 5 + Math.sin(i * 45) * 0.38;
-    const r = 0.12 + (0.26 * (1 + Math.sin(i * 7))) / 2;
-    const x =
-      (0.5 + side * 0.43) * (1 - t) +
-      u * t +
-      drift * (Math.cos(a) * r - side * 0.1);
-    const y =
-      ((i % 41) / 41) * (1 - t) +
-      (0.5 + (v - 0.5) * 0.21) * t +
-      Math.sin(a) * r * drift;
-    ctx.save();
-    ctx.translate(w * x, h * y);
-    ctx.rotate(Math.cos(a) * drift * 1.4);
-    ctx.fillStyle = i % 3 ? "#eeeae0" : "#ff4125";
-    ctx.font =
-      "bold " +
-      Math.max(8, w * (0.009 + 0.004 * Math.sin(i)) * (1 - 0.4 * t)) +
-      "px monospace";
-    ctx.fillText(vocabulary[i % vocabulary.length], 0, 0);
-    ctx.restore();
+  if(p<=0 || p>=1) return;
+  ctx.globalAlpha=smooth(p*6)*smooth((1-p)*6);
+  words.forEach(([x,y,X,Y],i)=>{
+    const t=smooth((p-.12*x/w)/.88);
+    const swell=Math.sin(Math.PI*t);
+    const angle=5*x/w+7*y/h+5*t+Math.sin(i*13)*.36;
+    const radius=swell*Math.min(w,h)*(.18+.12*Math.cos(i*7));
+    const px=x+(X-x)*t+radius*Math.cos(angle);
+    const py=y+(Y-y)*t+radius*Math.sin(angle);
+    const sprite = sprites[i%sprites.length];
+    const scale = .08+swell*(i%4 ? .34 : .96);
+    const width = sprite.width*scale, height = sprite.height*scale;
+    ctx.drawImage(sprite,px-width/2,py-height/2,width,height);
   });
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha=1;
 }
 
 // The wet front is a sum of narrow drops. It clips the new lettering
@@ -258,4 +277,17 @@ if (track) {
   addEventListener("pageshow", requestDraw);
   new ResizeObserver(requestDraw).observe(track);
   reduced.addEventListener("change", setup);
+}
+
+if (window.Lenis) {
+  let scroll;
+  function configureScroll() {
+    scroll?.destroy();
+    scroll = reduced.matches ? null : new Lenis({
+      autoRaf:true, lerp:.15, prevent: el => menu.contains(el)
+    });
+  }
+  configureScroll();
+  reduced.addEventListener("change", configureScroll);
+  menu.addEventListener("toggle", () => menu.open ? scroll?.stop() : scroll?.start());
 }

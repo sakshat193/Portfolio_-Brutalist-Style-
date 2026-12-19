@@ -20,7 +20,7 @@ def scroll(position):
         scrollTo(0,scrollY+el.getBoundingClientRect().top-document.querySelector('header').offsetHeight+
             (el.offsetHeight-el.firstElementChild.offsetHeight)*p)
     }""", position)
-    page.wait_for_timeout(120)
+    page.evaluate("()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(resolve))))")
 
 with sync_playwright() as p:
     browser = p.chromium.launch(channel="chromium", headless=True)
@@ -40,6 +40,7 @@ with sync_playwright() as p:
                 errors.append("Overflow "+path)
             shot(i)
             if path=="/about/":
+                assert page.locator("h1").inner_text().upper().split()==["ABOUT","AKSHAT","SINGH"]
                 assert "9.35" in page.locator(".education").inner_text()
                 page.locator(".education").scroll_into_view_if_needed()
                 shot("education")
@@ -81,7 +82,7 @@ with sync_playwright() as p:
         page.wait_for_timeout(850)
         for j,url in enumerate(cases):
             link=page.locator(".posters a").nth(j)
-            link.scroll_into_view_if_needed()
+            link.evaluate("el=>el.scrollIntoView({block:'center',behavior:'instant'})")
             before=page.evaluate("scrollY")
             link.click()
             page.wait_for_url(base+url)

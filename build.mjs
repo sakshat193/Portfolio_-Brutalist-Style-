@@ -94,7 +94,7 @@ const stories = {
       [1, "About"],
     ])}</nav>
     <div class="stamp" aria-hidden="true">01—07<br>PORTFOLIO / 26</div></section>
-    ${stage(`<canvas aria-hidden="true"></canvas><div class="intro"><small>Mumbai / DJSCE</small><h2>From data<br>to decisions.</h2><p>I’m Akshat, a computer science and data science student in Mumbai. I build tools that help people investigate suspicious calls, work with unfamiliar code and interpret uncertain predictions.</p>${source("/about/", "About me")}</div>`, "Scroll to assemble")}
+    ${stage(`<div class="origin" aria-hidden="true">Data</div><canvas aria-hidden="true"></canvas><div class="intro"><small>Mumbai / DJSCE</small><h2>Decisions</h2><p>I’m Akshat, a computer science and data science student in Mumbai. I build tools that help people investigate suspicious calls, work with unfamiliar code and interpret uncertain predictions.</p>${source("/about/", "About me")}</div>`, "Scroll to assemble")}
     <section class="feature"><div class="feature-head"><h2>Selected work</h2>${source("/projects/", "All projects")}</div>
     <div class="procession">${posters}</div></section>
     <section class="highlights"><h2>In brief</h2>${[
@@ -109,16 +109,18 @@ const stories = {
       .join("")}</section>`,
   about:
     stage(
-      `<div class="photo blocks"></div><div class="sheet"><h1>About</h1><div>Mumbai</div></div>`,
-      "Scroll the stencil",
+      `<div class="photo blocks"></div>
+      <div class="sheet"><h1>About <span>Akshat Singh</span></h1></div>`,
+      "Scroll for my story",
     ) +
-    essay(
-      "01 / Background",
-      "Akshat Singh",
-      `<p>I study computer science and data science in Mumbai. I’m interested in what happens between a model’s prediction and the moment someone has to act on it.</p>
-    <p>That question shows up in my work on security dashboards, distributed learning and biosignals. I like building the interfaces and backend systems that make the evidence behind a prediction visible.</p>`,
-    ) +
-    `<section class="education"><div class="photo train"></div><div>
+    `<section class="bio">
+      <div class="bio-art"><div class="photo city"></div></div>
+      <div class="bio-title"><small>01 / Background · Mumbai, IN</small>
+      <h2>From<br><b>prediction</b><br><span>to action.</span></h2></div>
+      <div class="bio-copy"><p>I study computer science and data science at DJSCE. I’m interested in the moment someone has to act on a model’s prediction.</p>
+      <p>What makes a call suspicious? When should a model stay silent? I build interfaces and backend systems that show people the evidence behind those decisions.</p></div>
+    </section>` +
+    `<section class="education"><div class="rail-print"><div class="photo train"></div></div><div>
       <small>02 / Education · Mumbai</small>
       <h2>D.J. Sanghvi College of Engineering</h2>
       <p>B.Tech in Computer Science and Engineering (Data Science)</p>
@@ -242,6 +244,7 @@ const stories = {
 mkdirSync("dist", { recursive: true });
 cpSync("site", "dist", { recursive: true });
 cpSync("node_modules/gsap/dist/gsap.min.js", "dist/gsap.min.js");
+cpSync("node_modules/lenis/dist/lenis.min.js", "dist/lenis.min.js");
 for (const old of ["apollo", "msyndicator"])
   rmSync("dist/work/" + old + "/index.html", { force: true });
 
@@ -266,7 +269,9 @@ for (const page of [...pages, ...projects]) {
 <title>${title} — Akshat Singh</title>
 <link rel="preload" href="/assets/anton.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/pages.css">
-<script src="/gsap.min.js" defer></script><script src="/motion.js" defer></script></head>
+<script src="/gsap.min.js" defer></script>
+${id==="about"?'<script src="/lenis.min.js" defer></script>':""}
+<script src="/motion.js" defer></script></head>
 <body class="${id}" id="top">
 <a class="skip" href="#main">Skip to content</a>
 <header><a class="brand" href="/" aria-label="Akshat Singh, home">${mark}<span>Akshat Singh</span></a>

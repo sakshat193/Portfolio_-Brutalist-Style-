@@ -80,15 +80,30 @@ body:has(details[open]) main {
   font-size: min(11vw, 16svh);
   line-height: 0.97;
 }
-.about .sheet h1 {
-  font-size: min(36vw, 48svh);
+.about .sheet {
+  height: 112%;
+  display: grid;
+  place-items: center;
+  will-change: transform;
 }
+.about .sheet h1 {
+  display:block;
+  height:auto;
+  transform:none;
+  text-align:center;
+  font-size:min(29vw,43svh);
+  line-height:1.04;
+  white-space:nowrap;
+}
+.about .sheet span {
+  display:block;
+  font-size:min(17.5vw,26svh);
+}
+.about.active .track {height:205svh}
+.about:after {mix-blend-mode:normal;opacity:.095}
 .about .blocks {
   background-color: #da3820;
   background-blend-mode: multiply;
-}
-.about .sheet div {
-  font-size: min(32vw, 46svh);
 }
 :is(.about, .cryptix) .sheet {
   top: -4%;
@@ -589,9 +604,7 @@ footer [aria-current] {
   .towers .scene h1 {
     font-size: 18vw;
   }
-  .about .sheet :is(h1, div) {
-    transform: scaleY(1.8);
-  }
+  .about .sheet h1 {transform:scaleY(1.95)}
 }
 @media (prefers-reduced-motion: reduce) {
   .poster * {
@@ -599,5 +612,81 @@ footer [aria-current] {
   }
   ::view-transition-group(*) {
     animation: none !important;
+  }
+}
+
+/* Keep each quadrant of the square contact sheet at its original aspect. */
+.scene, .rail-print, .bio-art { container-type:size }
+.scene > .photo, .scene .panels, .bio-art .photo, .rail-print .photo {
+  background-size:202cqmax auto;
+}
+.origin {display:none}
+.active .origin {
+  display:block;position:absolute;font: min(32vw,44svh)/1 Anton;
+  text-transform:uppercase;letter-spacing:-.035em;
+  opacity:calc(1 - 6 * var(--p));
+}
+.intro h2 {transform:none}
+.active .intro {opacity:clamp(0, 7 * var(--p) - 4.3, 1)}
+.about :is(.bio,.education,article) {overflow:clip;position:relative}
+.bio {padding:4vw var(--edge);isolation:isolate}
+.bio-art {position:absolute;inset:0 0 0 45%;z-index:-1;background:var(--red);clip-path:polygon(22% 0,100% 0,100% 100%,0 100%)}
+.bio-art .photo {mix-blend-mode:multiply}
+.bio h2 {font-size:14vw;line-height:1;margin:2vw 0;mask-image:url(/assets/press.svg)}
+.bio h2 b {font-weight:400;background:var(--paper);padding-right:.04em}
+.bio h2 span {color:var(--paper);background:var(--ink);display:inline-block;padding:0 .09em .05em;transform:rotate(-4deg)}
+.bio-copy {width:39vw;display:grid;grid-template-columns:1fr 1fr;gap:1.4vw;margin-top:4vw}
+.bio p,.about dd {font:bold clamp(16px,1.22vw,28px)/1.22 Arial;letter-spacing:-.025em;margin:0}
+.rail-print {position:relative;overflow:hidden;background:var(--red)}
+.rail-print .photo {position:absolute;height:auto}
+.education strong {color:var(--ink);font-size:16vw;line-height:1}
+.education h2 {line-height:1}
+.about article {display:block;padding:3vw var(--edge);border:none;isolation:isolate}
+.about article:first-of-type {background:var(--ink);color:var(--paper)}
+.about article:first-of-type small {color:#ff492d}
+.about article h2 {font-size:10vw;color:var(--red);mask-image:url(/assets/press.svg)}
+.about article:first-of-type h2 {color:#ff492d;position:absolute;right:3vw;top:3vw;writing-mode:vertical-rl;font-size:10vw}
+.about .records {counter-reset:entry;margin:2vw 0}
+.about .records div {display:flex;align-items:center;gap:1.4vw;border:none;padding:.45vw 0;counter-increment:entry}
+.about .records dt {font:9vw/1 Anton;text-transform:uppercase;letter-spacing:-.04em;mask-image:url(/assets/press.svg)}
+.about .records dd {display:flex;align-items:center;gap:1vw;max-width:24vw}
+.about .records dd:before {content:counter(entry,decimal-leading-zero);font:5vw/1 Anton;color:#ff492d}
+.about article:first-of-type .records {width:76vw}
+.about .records div:nth-child(2) {flex-direction:row-reverse;justify-content:flex-start}
+.about .records div:last-child dt {font-size:6vw}
+.about article:last-child:before {content:"";position:absolute;inset:0 0 0 59%;background:var(--red) url(/assets/block.png) center bottom/cover no-repeat;background-blend-mode:multiply;z-index:-1;clip-path:polygon(15% 0,100% 0,100% 100%,0 100%)}
+.about article:last-child .records {width:54vw}
+.about article:last-child dt {font-size:4.7vw;max-width:29vw}
+.about article:last-child dd:before {display:none}
+.about article:last-child .records div {border-top:5px solid;padding:1.4vw 0;justify-content:space-between}
+@media(max-width:760px){
+  .bio {padding-block:9vw}
+  .bio-title small {background:var(--paper);padding-right:.4em}
+  .bio-art {inset:0 0 45% 44%}
+  .bio h2 {font-size:19vw}
+  .bio-copy {width:auto;grid-template-columns:1fr;gap:1em;margin-top:12vw;background:var(--paper);position:relative;padding-top:3vw}
+  .rail-print {height:55vw}
+  .education strong {font-size:28vw}
+  .about article {padding-block:9vw}
+  .about article:first-of-type h2 {position:static;writing-mode:horizontal-tb;font-size:21vw}
+  .about article:first-of-type .records,.about article:last-child .records {width:auto}
+  .about .records div,.about article:last-child .records div {display:block;padding:4vw 0}
+  .about .records dt {font-size:17vw}
+  .about .records div:last-child dt {font-size:10vw}
+  .about .records dd {max-width:34ch;gap:3vw;margin-top:2vw}
+  .about .records dd:before {font-size:12vw}
+  .about article:last-child:before {inset:0 0 auto 62%;height:48vw}
+  .about article:last-child h2 {margin-bottom:35vw}
+  .about article:last-child dt {max-width:none;font-size:9vw}
+}
+@keyframes slide-ink {from {translate:var(--from,-4%) 0;opacity:.15}to {translate:0;opacity:1}}
+@keyframes print-art {from {transform:scale(1.24) translateY(7%)}to {transform:scale(1)}}
+@supports (animation-timeline:view()) {
+  @media(prefers-reduced-motion:no-preference){
+    .about :is(.bio-title,.bio-copy,.education h2,.education strong,.junior,.records div,article h2) {
+      animation:slide-ink linear both;animation-timeline:view();animation-range:entry 0% cover 17%;
+    }
+    .about :is(.records div:nth-child(2),.education strong,.bio-copy) {--from:4%}
+    .about :is(.rail-print,.bio-art) .photo {animation:print-art linear both;animation-timeline:view()}
   }
 }
