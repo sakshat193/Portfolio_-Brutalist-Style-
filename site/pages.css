@@ -1,0 +1,603 @@
+/* Masthead and full-page index */
+header {
+  position: sticky;
+  top: 0;
+}
+html {
+  scroll-padding-top: var(--bar);
+}
+html:has(details[open]) {
+  overflow: hidden;
+}
+details[open] i {
+  border: 0;
+  height: 2px;
+  background: currentColor;
+}
+details[open] i:after {
+  content: "";
+  display: block;
+  height: 2px;
+  background: currentColor;
+  transform: rotate(90deg);
+}
+details nav {
+  position: fixed;
+  inset: var(--bar) 0 0;
+  padding: 3svh var(--edge);
+  background: var(--ink);
+  color: var(--paper);
+  isolation: isolate;
+  overflow: auto;
+}
+.index-art {
+  left: auto;
+  width: 48%;
+  z-index: -1;
+  background-color: var(--red);
+  background-blend-mode: multiply;
+  mask-image: linear-gradient(95deg, transparent, black 35%);
+}
+details nav a {
+  width: 53%;
+  font: clamp(30px, min(7vw, 9svh), 126px) / 1 Anton;
+  letter-spacing: -0.025em;
+  height: 13%;
+  min-height: 54px;
+  padding: 0;
+  transition: padding-left 0.25s;
+}
+details nav a:is(:hover, :focus-visible) {
+  padding-left: 3vw;
+  color: #ff563c;
+}
+details nav a small {
+  margin: 0;
+}
+details nav a svg {
+  width: 0.65em;
+}
+body:has(details[open]) main {
+  pointer-events: none;
+}
+.blocks {
+  background-position: left bottom;
+}
+.scene {
+  top: var(--bar);
+}
+.active .scene {
+  height: var(--height);
+  min-height: 0;
+}
+.cue {
+  bottom: 3vh;
+}
+.apollo .scene h1 {
+  font-size: min(20vw, 31svh);
+}
+.towers .scene h1 {
+  font-size: min(11vw, 16svh);
+  line-height: 0.97;
+}
+.about .sheet h1 {
+  font-size: min(36vw, 48svh);
+}
+.about .blocks {
+  background-color: #da3820;
+  background-blend-mode: multiply;
+}
+.about .sheet div {
+  font-size: min(32vw, 46svh);
+}
+:is(.about, .cryptix) .sheet {
+  top: -4%;
+  inset-inline: -5%;
+}
+article h3 {
+  font: clamp(32px, 3vw, 64px) / 1 Anton;
+  text-transform: uppercase;
+  margin: 1.5em 0 -0.2em;
+}
+.review {
+  font: bold clamp(20px, 2.4vw, 52px) / 1.2 Arial;
+  letter-spacing: -0.04em;
+  margin-top: 0.75em;
+}
+:where(.gallery, .education, .feature, .highlights, .other, .intro) h2,
+.gallery h1,
+.poster strong,
+.invite,
+.education strong {
+  mask-image: url(/assets/press.svg);
+}
+.cover .track {
+  background: var(--ink);
+}
+.cover.active .track {
+  height: 162svh;
+}
+.cover .scene {
+  display: grid;
+  place-items: center;
+  height: clamp(440px, 80svh, 980px);
+}
+.intro {
+  position: relative;
+  max-width: 80vw;
+  text-align: center;
+}
+.intro h2 {
+  font-size: min(13vw, 17svh);
+  color: #fc3924;
+  margin: 2vh 0;
+  transform: rotate(-2deg);
+}
+.intro p {
+  max-width: 48ch;
+  margin: auto;
+}
+.intro .source {
+  display: inline-flex;
+}
+.active .intro {
+  opacity: clamp(0, 5 * var(--p) - 3, 1);
+}
+.active .intro:focus-within {
+  opacity: 1;
+}
+.feature,
+.gallery,
+.highlights,
+.other {
+  padding: 5vw var(--edge);
+}
+.feature-head,
+.other a,
+.turn,
+.colophon,
+.highlights a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
+}
+.feature-head {
+  margin-bottom: 3vw;
+}
+.feature h2,
+.highlights h2,
+.other h2 {
+  font-size: 8vw;
+}
+.highlights,
+.other {
+  border-top: 2px solid;
+}
+.highlights h2,
+.other h2 {
+  margin-bottom: 3vw;
+}
+.highlights a,
+.other a {
+  border-top: 1px solid;
+  padding: 2vw 0;
+}
+.highlights a:hover,
+.other a:hover {
+  color: var(--red);
+}
+.highlights small,
+.other strong {
+  width: 30%;
+  flex: none;
+}
+.highlights a div,
+.other strong {
+  font: bold clamp(24px, 3vw, 60px) / 1 Arial;
+  letter-spacing: -0.055em;
+}
+.highlights a div,
+.other span {
+  flex: 1;
+}
+.highlights span {
+  display: block;
+  font-size: clamp(16px, 1.35vw, 26px);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  margin-top: 0.5em;
+}
+.other span,
+.intro p,
+.records dd,
+.education p {
+  font-size: clamp(18px, 1.5vw, 26px);
+  line-height: 1.4;
+  letter-spacing: -0.02em;
+}
+.other svg {
+  transform: rotate(-45deg);
+}
+.highlights svg,
+.other svg {
+  width: 3vw;
+}
+
+/* Two printed plates share their names with their destination scenes. */
+.gallery {
+  padding-top: 2.5vw;
+}
+.gallery h1 {
+  font-size: 21vw;
+  transform: rotate(-1deg);
+  margin: 0 0 3vw;
+}
+.posters,
+.procession {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 1.5vw;
+}
+.poster {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  overflow: hidden;
+  isolation: isolate;
+  min-height: 43vw;
+  padding: 2vw;
+  color: var(--paper);
+  background: var(--red);
+}
+.poster .photo {
+  mix-blend-mode: multiply;
+  z-index: -1;
+  transition: transform 0.65s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.poster:hover .photo,
+.poster:focus-visible .photo {
+  transform: scale(1.08);
+}
+.poster small,
+.poster span {
+  background: var(--ink);
+  color: var(--paper);
+  padding: 0.65em;
+}
+.poster strong {
+  font: 16vw/1 Anton;
+  letter-spacing: -0.045em;
+  text-transform: uppercase;
+  transition: transform 0.35s;
+  transform: rotate(-3deg);
+  margin-top: 4vw;
+}
+.poster:hover strong {
+  transform: rotate(0) translateY(-3%);
+}
+.poster span {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  margin-top: auto;
+  text-transform: uppercase;
+  font: bold 14px monospace;
+}
+.poster.towers-print {
+  background: var(--paper);
+  align-items: flex-end;
+}
+.towers-print strong {
+  color: var(--paper);
+  font-size: 8.4vw;
+  background: var(--ink);
+  box-shadow: 0 0.12em var(--red);
+  padding: 0.1em;
+  text-align: right;
+  transform: rotate(2deg);
+  margin: auto 0;
+}
+.towers .scene {
+  view-transition-name: print-towers;
+}
+.cryptix .scene {
+  view-transition-name: print-cryptix;
+}
+::view-transition-group(print-cryptix),
+::view-transition-group(print-towers) {
+  animation-duration: 0.72s;
+  animation-timing-function: cubic-bezier(0.65, 0, 0.18, 1);
+}
+::view-transition-image-pair(print-cryptix),
+::view-transition-image-pair(print-towers) {
+  overflow: hidden;
+}
+::view-transition-old(print-cryptix),
+::view-transition-old(print-towers),
+::view-transition-new(print-cryptix),
+::view-transition-new(print-towers) {
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Personal record */
+.records {
+  margin: 2em 0;
+}
+.records div {
+  border-top: 2px solid;
+  padding: 1.25em 0;
+}
+.records dt {
+  font-weight: bold;
+  font-size: clamp(22px, 2.35vw, 40px);
+  letter-spacing: -0.045em;
+}
+.records dd {
+  margin: 0.45em 0 0;
+}
+.education {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  background: var(--red);
+  color: var(--paper);
+  position: relative;
+  isolation: isolate;
+}
+.education .photo {
+  position: relative;
+  mix-blend-mode: multiply;
+}
+.education > div:last-child {
+  padding: 5vw;
+}
+.education h2 {
+  font-size: 6vw;
+  margin: 0.35em 0;
+}
+.education p {
+  margin: 0.9em 0;
+}
+.education strong {
+  display: block;
+  font: 13vw/1.1 Anton;
+  margin-top: 0.12em;
+  letter-spacing: -0.035em;
+}
+.education em {
+  font-size: 0.42em;
+  font-style: normal;
+}
+.junior {
+  border-top: 2px solid currentColor;
+  margin-top: clamp(26px, 3vw, 56px);
+  padding-top: clamp(18px, 2vw, 36px);
+}
+.junior h3 {
+  font: 400 clamp(26px, 2.8vw, 54px)/1.12 Anton, Impact, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: -.015em;
+  margin: 0 0 .32em;
+}
+.apollo article:last-child {
+  background: var(--ink);
+  color: var(--paper);
+}
+.apollo article:last-child small {
+  color: #ff604b;
+}
+
+/* Colophon */
+footer {
+  display: block;
+  height: auto;
+  background: var(--ink);
+  color: var(--paper);
+  z-index: 1;
+}
+.turn,
+.colophon {
+  padding: 1em 0;
+}
+.turn {
+  border-bottom: 1px solid #aaa;
+}
+.closing {
+  position: relative;
+  display: grid;
+  grid-template-columns: 2.2fr 1fr;
+  gap: 5vw;
+  align-items: center;
+  padding: 6vw 0;
+}
+.invite {
+  font: 10vw/0.99 Anton;
+  text-transform: uppercase;
+  letter-spacing: -0.035em;
+  display: block;
+  margin-bottom: 0.25em;
+}
+.invite svg {
+  display: inline;
+  width: 0.75em;
+  color: #f63d23;
+  transform: rotate(-45deg);
+}
+.closing .source {
+  display: inline-flex;
+  margin-right: 1em;
+}
+.closing nav a {
+  font-size: clamp(16px, 1.4vw, 26px);
+  border-width: 1px;
+  min-height: 48px;
+}
+footer a:hover,
+footer small,
+footer nav a small,
+footer [aria-current] {
+  color: #ff6146;
+}
+.colophon {
+  border-top: 1px solid #aaa;
+}
+
+@media (min-width: 761px) and (prefers-reduced-motion: no-preference) {
+  .active .feature {
+    height: 165svh;
+    padding: 0;
+    overflow: clip;
+  }
+  .active .feature-head {
+    position: sticky;
+    top: calc(var(--bar) + 3svh);
+    padding-inline: var(--edge);
+    margin: 0;
+  }
+  .active .feature h2 {
+    font-size: min(8vw, 11svh);
+  }
+  .active .procession {
+    position: sticky;
+    top: calc(var(--bar) + 18svh);
+    grid-template-columns: 63vw 63vw;
+    width: max-content;
+    translate: calc(var(--edge) - (27.5vw + 2 * var(--edge)) * var(--slide, 0))
+      0;
+  }
+  .active .procession .poster {
+    min-height: 0;
+    height: 63svh;
+  }
+  .procession .poster strong {
+    font-size: min(17vw, 30svh);
+  }
+  .procession .towers-print strong {
+    font-size: min(10vw, 18svh);
+  }
+}
+@media (max-width: 760px) {
+  details nav a {
+    width: 100%;
+    font-size: min(11vw, 8.5svh);
+  }
+  .index-art {
+    width: 100%;
+    opacity: 0.45;
+    background-size: 202% 202%;
+  }
+  .folio {
+    white-space: nowrap;
+  }
+  .feature,
+  .gallery,
+  .highlights,
+  .other {
+    padding-block: 10vw;
+  }
+  .gallery h1 {
+    font-size: 24vw;
+    margin-bottom: 6vw;
+  }
+  .posters,
+  .procession,
+  .closing,
+  .education {
+    grid-template-columns: 1fr;
+    gap: 5vw;
+  }
+  .poster {
+    min-height: 100vw;
+    padding: 5vw;
+  }
+  .poster .photo,
+  .education .photo {
+    background-size: 202% 202%;
+  }
+  .poster strong {
+    font-size: 27vw;
+  }
+  .towers-print strong {
+    font-size: 17vw;
+  }
+  .highlights a,
+  .other a {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 10px;
+    padding: 1.5em 0;
+  }
+  .highlights small,
+  .other strong {
+    width: auto;
+  }
+  .highlights svg,
+  .other svg {
+    grid-area: 1/2/3/3;
+    width: 28px;
+  }
+  .highlights h2,
+  .other h2,
+  .education h2 {
+    font-size: 12vw;
+  }
+  .education {
+    gap: 0;
+  }
+  .education strong {
+    font-size: 24vw;
+  }
+  .education .photo {
+    height: 55vw;
+  }
+  .education > div:last-child {
+    padding: 9vw var(--edge);
+  }
+  .feature-head {
+    margin-bottom: 5vw;
+  }
+  .feature-head .source {
+    font-size: 12px;
+  }
+  .closing {
+    padding: 10vw 0;
+  }
+  .invite {
+    font-size: 18vw;
+  }
+  .turn {
+    font-size: 11px;
+    gap: 0.4em;
+  }
+  .closing .source {
+    font-size: 13px;
+  }
+  .intro h2 {
+    font-size: 15vw;
+  }
+  .intro p {
+    font-size: 16px;
+  }
+  .cover.active .scene {
+    height: var(--height);
+  }
+  .apollo .scene h1 {
+    font-size: 19vw;
+  }
+  .towers .scene h1 {
+    font-size: 18vw;
+  }
+  .about .sheet :is(h1, div) {
+    transform: scaleY(1.8);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .poster * {
+    transition: none !important;
+  }
+  ::view-transition-group(*) {
+    animation: none !important;
+  }
+}

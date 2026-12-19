@@ -23,8 +23,67 @@ setInterval(tick, 15000);
 const track = document.querySelector(".track");
 const canvas = document.querySelector("canvas");
 const ctx = canvas?.getContext("2d");
-const states = [...document.querySelectorAll(".clock li")];
+const feature = document.querySelector(".feature");
+const home = document.body.classList.contains("cover");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+const index = menu.querySelector("nav");
+const art = index.querySelector(".index-art");
+const contents = document.querySelectorAll("main,footer");
+let opening;
+menu.addEventListener("toggle", () => {
+  contents.forEach((el) => (el.inert = menu.open));
+  opening?.kill();
+  if (!menu.open || reduced.matches || !window.gsap) return;
+  opening = gsap
+    .timeline({ defaults: { ease: "power3.out" } })
+    .fromTo(
+      index,
+      { clipPath: "polygon(0 0,0 0,0 100%,0 100%)" },
+      {
+        clipPath: "polygon(0 0,135% 0,100% 100%,0 100%)",
+        duration: 0.56,
+        clearProps: "clipPath",
+      },
+    )
+    .fromTo(
+      index.querySelectorAll("a"),
+      { xPercent: -15, opacity: 0 },
+      {
+        xPercent: 0,
+        opacity: 1,
+        duration: 0.46,
+        stagger: 0.045,
+        clearProps: "transform,opacity",
+      },
+      0.1,
+    );
+});
+index.querySelectorAll("a").forEach((link, i) => {
+  const show = () => {
+    const positions = [
+      "100% 100%",
+      "0 100%",
+      "100% 0",
+      "0 0",
+      "100% 100%",
+      "0 100%",
+      "100% 0",
+    ];
+    art.style.backgroundPosition = positions[i];
+    if (!reduced.matches && window.gsap)
+      gsap.fromTo(
+        art,
+        { scale: 1.14, rotation: -3 },
+        { scale: 1, rotation: 0, duration: 0.55, overwrite: true },
+      );
+  };
+  link.addEventListener("pointerenter", show);
+  link.addEventListener("focus", show);
+});
+addEventListener("pagehide", () => {
+  menu.open = false;
+  contents.forEach((el) => (el.inert = false));
+});
 const clamp = (x) => Math.min(1, Math.max(0, x));
 const smooth = (t) => clamp(t) ** 2 * (3 - 2 * clamp(t));
 let w, h;
@@ -39,7 +98,7 @@ function prepareWords() {
   const c = sample.getContext("2d");
   c.font = "120px Anton";
   c.textAlign = "center";
-  c.fillText("WORKFLOW", 300, 120, 575);
+  c.fillText(home ? "DATA" : "WORKFLOW", 300, 120, 575);
   const pixels = c.getImageData(0, 0, 600, 130).data;
   words = [];
   for (let y = 20; y < 120; y += 7) {
@@ -48,14 +107,9 @@ function prepareWords() {
     }
   }
 }
-const vocabulary = [
-  "ONBOARDING",
-  "NAVIGATION",
-  "WORKFLOW",
-  "EXECUTION",
-  "DEBUGGING",
-  "DOM",
-];
+const vocabulary = home
+  ? ["DATA", "MODELS", "EVIDENCE", "PREDICTION", "SIGNALS", "SYSTEMS", "MUMBAI"]
+  : ["ONBOARDING", "NAVIGATION", "WORKFLOW", "EXECUTION", "DEBUGGING", "DOM"];
 function curl(p) {
   const t = smooth(p / 0.9);
   const drift = Math.sin(t * Math.PI);
@@ -152,20 +206,30 @@ function draw() {
   queued = false;
   if (reduced.matches) return;
   const bounds = track.getBoundingClientRect();
+  const header = document.querySelector("header").offsetHeight;
   const p = clamp(
-    -bounds.top /
+    (header - bounds.top) /
       Math.max(1, bounds.height - track.firstElementChild.offsetHeight),
   );
+  if (feature) {
+    const box = feature.getBoundingClientRect();
+    feature.style.setProperty(
+      "--slide",
+      clamp(
+        (header - box.top) / Math.max(1, box.height - innerHeight + header),
+      ),
+    );
+  }
+  if (p === lastProgress) return;
+  lastProgress = p;
   track.style.setProperty("--p", p);
-  states.forEach(
-    (li, i) => (li.hidden = i !== (p < 0.38 ? 0 : p < 0.79 ? 1 : 2)),
-  );
   if (ctx) {
     ctx.clearRect(0, 0, w, h);
     if (document.body.classList.contains("signal")) bleed(p);
-    else curl(p);
+    else curl(home ? clamp(p * 1.32) : p);
   }
 }
+let lastProgress;
 let queued = false;
 function requestDraw() {
   if (!queued) {
@@ -175,7 +239,7 @@ function requestDraw() {
 }
 function setup() {
   document.body.classList.toggle("active", !reduced.matches);
-  states.forEach((li) => (li.hidden = false));
+  lastProgress = undefined;
   if (ctx) {
     const ratio = Math.min(devicePixelRatio, 2);
     w = canvas.clientWidth;
@@ -183,7 +247,7 @@ function setup() {
     canvas.width = w * ratio;
     canvas.height = h * ratio;
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    if (document.body.classList.contains("apollo")) prepareWords();
+    if (home || document.body.classList.contains("apollo")) prepareWords();
   }
   requestDraw();
 }
@@ -192,5 +256,6 @@ if (track) {
   addEventListener("scroll", requestDraw, { passive: true });
   addEventListener("resize", setup);
   addEventListener("pageshow", requestDraw);
+  new ResizeObserver(requestDraw).observe(track);
   reduced.addEventListener("change", setup);
 }
