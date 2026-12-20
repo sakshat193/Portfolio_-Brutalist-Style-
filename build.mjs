@@ -51,8 +51,8 @@ const mark =
 const links = (entries) =>
   entries
     .map(
-      ([i, name]) =>
-        `<a href="${pages[i][0]}"><small>${number(i)}</small>${name} ${arrow}</a>`,
+      ([i, name], position) =>
+        `<a href="${pages[i][0]}"><small>${number(position)}</small>${name} ${arrow}</a>`,
     )
     .join("");
 const source = (url, label) =>

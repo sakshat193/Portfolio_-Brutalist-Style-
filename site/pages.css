@@ -724,12 +724,32 @@ footer [aria-current] {
 }
 .rail-print {
   position: relative;
-  overflow: hidden;
+  overflow: clip;
   background: var(--red);
 }
 .rail-print .photo {
   position: absolute;
   height: auto;
+}
+/* Offset the printed track markings against the moving train. */
+.rail-print:after {
+  content: "";
+  position: absolute;
+  inset: 52% -10% 0;
+  background: var(--paper) url(/assets/stock.svg);
+  mask-image: url(/assets/press.svg);
+  clip-path: polygon(0 16%, 100% 77%, 0 27%, 0 33%, 84% 73%, 0 36%, 0 44%, 72% 70%, 0 50%);
+}
+.award-art:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, var(--ink) 1.7px, transparent 2px) 0 0/5px 5px;
+  mask-image: linear-gradient(145deg, black, transparent 40%, transparent 68%, black);
+}
+@keyframes track-markings {
+  from { translate: -6% 19%; }
+  to { translate: 6% -24%; }
 }
 .education strong {
   color: var(--ink);
@@ -953,6 +973,13 @@ footer [aria-current] {
       animation: print-art linear both;
       animation-timeline: view();
     }
+    .rail-print {
+      view-timeline-name: --rail-print;
+    }
+    .rail-print:after {
+      animation: track-markings linear both;
+      animation-timeline: --rail-print;
+    }
   }
 }
 
@@ -1082,11 +1109,24 @@ article:not(.about article) p {
   max-width: 48ch;
 }
 article:not(.about article) figure {
+  container-type: inline-size;
+  position: relative;
+  box-shadow: 5px 6px var(--red);
   padding: 2vw;
   background: var(--ink);
   color: var(--paper);
   border: 0;
   rotate: -1deg;
+}
+article figure:before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto auto;
+  width: 23%;
+  height: 44%;
+  background: radial-gradient(circle, #eee5d54d 1px, transparent 1.4px) 0 0/5px 5px;
+  mask-image: radial-gradient(ellipse at top right, black, transparent 70%);
+  pointer-events: none;
 }
 article .diagram {
   fill: currentColor;
@@ -1127,7 +1167,7 @@ article .metrics small {
   position: absolute;
   inset: 0 0 0 50%;
   background: var(--red);
-  overflow: hidden;
+  overflow: clip;
   clip-path: polygon(14% 0, 100% 0, 100% 100%, 0 100%);
   z-index: -1;
   container-type: size;
@@ -1192,10 +1232,7 @@ article .metrics small {
 }
 @media (max-width: 760px), (max-aspect-ratio: 4/5) {
   .front {
-    padding-bottom: calc(135px + var(--tear));
-  }
-  .front nav {
-    bottom: var(--tear);
+    padding-bottom: var(--tear);
   }
   article:not(.about article) > small {
     display: inline-block;

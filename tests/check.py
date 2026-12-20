@@ -30,6 +30,35 @@ def scroll(position):
     }""", position)
     page.evaluate("()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(resolve))))")
 
+def check_cover():
+    assert page.locator(".front nav small").all_text_contents()==["01","02","03"]
+    assert page.locator(".front nav a").evaluate_all("els=>els.map(a=>a.pathname)")==[nav[3],nav[4],nav[1]]
+    frames=page.locator(".front .print").evaluate("""async art=>{
+        const b=art.getBoundingClientRect(), links=document.querySelector('.front nav').getBoundingClientRect()
+        if(matchMedia('(max-width:760px), (max-aspect-ratio:4/5)').matches &&
+           (Math.abs(links.top-b.bottom)>1 || links.left!==0 || links.right<innerWidth-1))
+            throw Error('Uneven building-to-index edge')
+        const start=Math.max(0,b.top-innerHeight*.45), frames=[]
+        for(const y of [start,start+b.height*.55,start,0]){
+            scrollTo(0,y)
+            await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(done))))
+            frames.push(['::before','::after'].map(layer=>parseFloat(getComputedStyle(art,layer).translate.split(' ')[1])))
+        }
+        return frames
+    }""")
+    assert frames[0]==frames[2] and frames[0][0]<frames[1][0] and frames[0][1]>frames[1][1], frames
+
+def check_figures():
+    assert page.locator("figure").evaluate_all("""figures=>figures.every(fig=>{
+        const panel=fig.getBoundingClientRect()
+        return [...fig.querySelectorAll('figcaption, .metrics span, small, .review, .diagram')].every(el=>{
+            const range=document.createRange()
+            range.selectNodeContents(el)
+            return [el.getBoundingClientRect(), ...range.getClientRects()].every(r=>
+                r.left>=panel.left && r.right<=panel.right && r.top>=panel.top && r.bottom<=panel.bottom)
+        })
+    })"""), page.url
+
 with sync_playwright() as p:
     browser = p.chromium.launch(channel="chromium", headless=True)
     for width,height in [(1440,900),(390,844),(1024,768)]:
@@ -49,6 +78,8 @@ with sync_playwright() as p:
             if page.evaluate("document.documentElement.scrollWidth>innerWidth"):
                 errors.append("Overflow "+path)
             shot(i)
+            if path=="/": check_cover()
+            if path in [nav[4],*cases]: check_figures()
             if path=="/about/":
                 assert page.locator("h1").inner_text().upper().split()==["ABOUT","AKSHAT","SINGH"]
                 assert "9.35" in page.locator(".education").inner_text()
@@ -192,6 +223,17 @@ with sync_playwright() as p:
         assert page.locator(".question").evaluate("el=>getComputedStyle(el).opacity")=="1"
         print(width,errors,flush=True)
         assert not errors
+        page.close()
+    for width,height in [(320,568),(640,610),(761,640),(820,1180),(880,842)]:
+        page=browser.new_page(viewport=dict(width=width,height=height))
+        page.goto(base)
+        wait_for_print()
+        check_cover()
+        page.emulate_media(reduced_motion="reduce")
+        assert page.locator(".front .print").evaluate("el=>!el.getAnimations({subtree:true}).length")
+        page.goto(base+nav[4])
+        wait_for_print()
+        check_figures()
         page.close()
     page=browser.new_page(java_script_enabled=False,viewport=dict(width=360,height=740))
     for path in paths:

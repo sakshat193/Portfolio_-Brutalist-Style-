@@ -209,7 +209,8 @@ footer a {
   min-height: max(var(--height), 650px);
   position: relative;
   isolation: isolate;
-  overflow: hidden;
+  /* Keep view timelines attached to the page scrollport. */
+  overflow: clip;
   padding: 4.4svh var(--edge);
   display: flex;
   align-items: start;
@@ -255,6 +256,7 @@ article h2,
 }
 .print {
   position: absolute;
+  overflow: clip;
   bottom: 0;
   right: 0;
   width: min(63vw, 110svh);
@@ -280,19 +282,34 @@ article h2,
   background: #f0200c;
 }
 @keyframes sink {
-  to {
-    translate: 0 70%;
+  from {
+    translate: 0 0;
   }
+  30% {
+    translate: 0 9%;
+  }
+  to {
+    translate: 0 82%;
+  }
+}
+@keyframes lift-block {
+  from { translate: 0 6%; }
+  to { translate: 0 0; }
 }
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    .front {
+    .print {
       view-timeline-name: --slide;
+      view-timeline-inset: var(--bar) 0;
     }
-    .front .print:before {
-      animation: sink linear both;
+    .print:before,
+    .print:after {
+      animation: lift-block linear both;
       animation-timeline: --slide;
-      animation-range: exit 0% exit 95%;
+      animation-range: entry 65% exit 94%;
+    }
+    .print:before {
+      animation-name: sink;
     }
   }
 }
@@ -318,7 +335,34 @@ article h2,
 }
 .front nav {
   width: 31vw;
-  border-bottom: 1.5px solid;
+}
+.front nav a {
+  border: 0;
+  font: clamp(21px, 2vw, 40px)/1.1 Anton;
+  letter-spacing: 0;
+  gap: 0.55em;
+  padding-block: 0.25em;
+}
+.front nav small {
+  margin: 0;
+  padding: 0.28em 0.46em;
+  color: var(--paper);
+  background: var(--red);
+  rotate: -4deg;
+}
+.front nav a:nth-child(2) small {
+  rotate: 3deg;
+}
+.front nav a:after {
+  content: "";
+  flex: 1;
+  height: 6px;
+  background: radial-gradient(circle, currentColor 1.2px, transparent 1.5px) left center/6px 6px repeat-x;
+  mask-image: linear-gradient(90deg, transparent, black 78%);
+}
+.front nav svg {
+  order: 1;
+  width: 1.14em;
 }
 .stamp {
   position: absolute;
@@ -564,9 +608,15 @@ figure {
 }
 .metrics {
   display: flex;
-  gap: 1em;
-  font-size: 7vw;
+  justify-content: space-between;
+  font-size: 17cqi;
   margin: 0.3em 0;
+}
+.metrics span {
+  width: 48%;
+}
+.metrics span:last-child {
+  text-align: right;
 }
 .metrics small {
   display: block;
@@ -598,6 +648,8 @@ figure {
   top: 1%;
   right: 9%;
   width: 68%;
+  background: repeating-radial-gradient(circle, var(--ink) 0 2%, transparent 2% 4%, var(--red) 4% 8%, transparent 8% 11%);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 56% 100%, 56% 48%, 0 78%);
 }
 @view-transition {
   navigation: auto;
@@ -691,18 +743,15 @@ figure {
     aspect-ratio: 1;
   }
   .front nav {
-    position: absolute;
-    bottom: 0;
-    width: 100%;
-    left: 0;
+    order: 2;
+    align-self: stretch;
+    width: auto;
+    margin-inline: calc(-1 * var(--edge));
     background: var(--paper);
-    padding: 0 var(--edge);
-    border: 0;
-  }
-  .front {
-    padding-bottom: 135px;
+    padding: 0.65rem var(--edge);
   }
   .front nav a {
+    font-size: clamp(22px, 4vw, 32px);
     min-height: 45px;
   }
   .name p {
@@ -759,9 +808,6 @@ figure {
   article h2 {
     margin-top: 5vw;
     font-size: 11vw;
-  }
-  .metrics {
-    font-size: 14vw;
   }
 }
 .towers .cue {
@@ -840,7 +886,7 @@ figure {
   left: 50%;
   transform: translateX(-50%);
 }
-@media (min-width: 761px) and (max-aspect-ratio: 13/10) {
+@media (min-width: 761px) and (max-aspect-ratio: 13/10) and (aspect-ratio > 4/5) {
   .front nav {
     width: 31vw;
   }
