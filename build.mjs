@@ -99,7 +99,7 @@ const stories = {
       [1, "About"],
     ])}</nav>
     <div class="stamp" aria-hidden="true">01—07<br>PORTFOLIO / 26</div></section>
-    ${stage(`<div class="origin" aria-hidden="true">Data</div><canvas aria-hidden="true"></canvas><div class="intro"><small>Mumbai / DJSCE</small><h2>Decisions</h2><p>I’m Akshat, a computer science and data science student in Mumbai. I build tools that help people investigate suspicious calls, work with unfamiliar code and interpret uncertain predictions.</p>${source("/about/", "About me")}</div>`, "Scroll to assemble")}
+    ${stage(`<div class="origin" aria-hidden="true"><span>Data</span> <span>Science</span></div><canvas aria-hidden="true"></canvas><div class="intro"><small>Mumbai / DJSCE</small><h2>Decisions</h2><p>I’m Akshat, a computer science and data science student in Mumbai. I build tools that help people investigate suspicious calls, work with unfamiliar code and interpret uncertain predictions.</p>${source("/about/", "About me")}</div>`, "Scroll to assemble")}
     <section class="feature"><div class="feature-stage"><div class="feature-head"><h2>Selected work</h2>${source("/projects/", "All projects")}</div>
     <div class="procession">${posters}</div></div></section>
     <section class="highlights"><h2>In brief</h2>${[
@@ -176,7 +176,7 @@ const stories = {
     <section class="other"><h2>Other projects</h2>${other.map(([name, desc, url]) => `<a href="${url}"><strong>${name}</strong><span>${desc}</span>${arrow}</a>`).join("")}</section>`,
   apollo:
     stage(
-      `<div class="photo hall"></div><h1>Experience</h1><canvas aria-hidden="true"></canvas><div class="assembly" aria-hidden="true">Workflow</div>`,
+      `<div class="photo hall"></div><h1>Experience</h1><canvas aria-hidden="true"></canvas><div class="assembly" aria-hidden="true">Internships</div><p class="assembly-note">APOLLO GLOBAL MANAGEMENT · SOFITRA ANALYTICS</p>`,
       "Scroll through the corridor",
     ) +
     essay(

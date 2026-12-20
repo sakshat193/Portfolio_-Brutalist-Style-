@@ -100,23 +100,25 @@ function inkLayer() {
   return layer.getContext("2d", { willReadFrequently: true });
 }
 
-function sampleLine(selector) {
-  const el = document.querySelector(selector);
-  const style = getComputedStyle(el);
+function sampleText(selector) {
   const bounds = canvas.getBoundingClientRect();
-  const marker = document.createElement("span");
-  marker.style.display = "inline-block";
-  el.append(marker);
-  const baseline = marker.getBoundingClientRect().top - bounds.top;
-  marker.remove();
-  const range = document.createRange();
-  range.selectNodeContents(el);
-  const x = range.getBoundingClientRect().left - bounds.left;
   const c = inkLayer();
-  c.font = style.fontSize + " Anton";
-  c.letterSpacing = style.letterSpacing;
-  c.fillStyle = style.color;
-  c.fillText(el.textContent.toUpperCase(), x, baseline);
+  // A zero-height inline block sits exactly on its line's alphabetic baseline.
+  const marker = document.createElement("i");
+  marker.style.display = "inline-block";
+  for (const line of document.querySelectorAll(selector)) {
+    const style = getComputedStyle(line);
+    const range = document.createRange();
+    range.selectNodeContents(line);
+    const x = range.getBoundingClientRect().left - bounds.left;
+    line.append(marker);
+    const baseline = marker.getBoundingClientRect().top - bounds.top;
+    marker.remove();
+    c.font = style.fontWeight + " " + style.fontSize + " " + style.fontFamily;
+    c.letterSpacing = style.letterSpacing;
+    c.fillStyle = style.color;
+    c.fillText(line.textContent.toUpperCase(), x, baseline);
+  }
   const pixels = c.getImageData(0, 0, w, h).data;
   const size = Math.max(3, Math.ceil(Math.sqrt((w * h) / 22000)));
   const cols = Math.ceil(w / size) + 2;
@@ -166,14 +168,14 @@ function sampleLine(selector) {
   return { image: c.canvas, tiles, size };
 }
 const vocabulary = home
-  ? ["DATA", "MODELS", "EVIDENCE", "PREDICTION", "SIGNALS", "SYSTEMS", "MUMBAI"]
-  : ["ONBOARDING", "NAVIGATION", "WORKFLOW", "EXECUTION", "DEBUGGING", "DOM"];
+  ? ["DATA", "SCIENCE", "MODELS", "EVIDENCE", "SIGNALS", "SYSTEMS", "DECISIONS"]
+  : ["INTERNSHIPS", "APOLLO", "SOFITRA", "EXPERIENCE", "SYSTEMS", "ANALYTICS"];
 
 function prepareWords() {
   flow = null;
   if (!reduced.matches && w && h) {
-    const start = sampleLine(home ? ".origin" : ".scene h1");
-    const end = sampleLine(home ? ".intro h2" : ".assembly");
+    const start = sampleText(home ? ".origin span" : ".scene h1");
+    const end = sampleText(home ? ".intro h2" : ".assembly");
     const count = Math.max(start.tiles.length, end.tiles.length);
     if (start.tiles.length && end.tiles.length) {
       const particles = Array.from({ length: count }, (_, i) => {
@@ -412,7 +414,13 @@ function draw() {
   if (ctx) {
     ctx.clearRect(0, 0, w, h);
     if (document.body.classList.contains("signal")) bleed(p);
-    else curl(home ? clamp(p * 1.32) : p);
+    else if (home) curl(clamp(p * 1.32));
+    else {
+      // Reserve the final part of the same scroll track for the byline.
+      const settled = 0.94;
+      curl(clamp(p / settled));
+      track.style.setProperty("--byline", smooth((p - settled) / (1 - settled)));
+    }
   }
 }
 let lastProgress;

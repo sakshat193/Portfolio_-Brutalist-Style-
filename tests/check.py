@@ -82,10 +82,31 @@ with sync_playwright() as p:
                 }"""), "Clipped stencil"
             if path in ("/","/experience/"):
                 assert page.locator(".track.weather").count()==1
-                scroll(0)
-                assert page.locator("canvas").evaluate("el=>el.toDataURL().length>10000")
-                scroll(.16)
-                assert page.locator(".origin" if i==0 else ".scene h1").evaluate("el=>getComputedStyle(el).opacity==='0'")
+                source, target = ((".origin span", ".intro h2") if i==0 else (".scene h1", ".assembly"))
+                assert " ".join(page.locator(source).all_text_contents()).upper()==("DATA SCIENCE" if i==0 else "EXPERIENCE")
+                assert page.locator(target).text_content().upper()==("DECISIONS" if i==0 else "INTERNSHIPS")
+                for selector in (source,target):
+                    assert page.locator(selector).evaluate_all("""lines=>lines.every(line=>{
+                        const range=document.createRange()
+                        range.selectNodeContents(line)
+                        const b=range.getBoundingClientRect(),scene=line.closest(".scene").getBoundingClientRect()
+                        return b.width>0 && b.left>=scene.left && b.right<=scene.right
+                    })"""), (width,path,selector)
+                frames={}
+                for pos in [0,.12,.42,.7,.95,1,.95,.7,.42,.12,0]:
+                    scroll(pos)
+                    pixels=page.locator("canvas").evaluate("el=>el.toDataURL()")
+                    if pos in frames:
+                        assert frames[pos]==pixels, (path,pos,"Reverse scroll mismatch")
+                    frames[pos]=pixels
+                    if i==2:
+                        note=page.locator(".assembly-note")
+                        opacity=float(note.evaluate("el=>getComputedStyle(el).opacity"))
+                        if pos<=.7: assert opacity==0
+                        if pos==.95: assert 0<opacity<1
+                        if pos==1: assert opacity>.99
+                assert len(set(frames.values()))==5
+                assert frames[.95]==frames[1], "Destination should hold during the caption reveal"
             if page.locator(".track").count():
                 frame=None
                 for pos in [.5,1,.5,0]:
@@ -144,6 +165,29 @@ with sync_playwright() as p:
             wait_for_print()
             assert abs(page.evaluate("scrollY")-before)<3, (width,j,before,page.evaluate("scrollY"))
         page.emulate_media(reduced_motion="reduce")
+        for path in (nav[0],nav[2]):
+            page.goto(base+path)
+            wait_for_print()
+            assert not page.locator(".track.weather, body.active").count()
+            selectors = ".origin, .intro h2" if path=="/" else ".scene h1, .assembly, .assembly-note"
+            for direction in (0, 1, 0):
+                page.locator(".track").evaluate("""(el,down)=>{
+                    scrollTo(0,scrollY+el.getBoundingClientRect().top+down*innerHeight*.35)
+                }""",direction)
+                assert page.locator(selectors).evaluate_all("""els=>els.every(el=>{
+                    const style=getComputedStyle(el), r=el.getBoundingClientRect()
+                    return style.opacity==="1" && style.visibility==="visible" &&
+                        r.width>0 && r.left>=0 && r.right<=innerWidth
+                })"""), (path,width,"Reduced-motion text hidden or clipped")
+            assert page.locator("canvas").evaluate("el=>getComputedStyle(el).display==='none'")
+            if path==nav[0]:
+                assert page.locator(".origin").evaluate("el=>getComputedStyle(el).display!=='none'")
+                assert page.locator(".intro h2").is_visible()
+            else:
+                assert page.locator(".scene h1").is_visible()
+                assert page.locator(".assembly").is_visible()
+                assert page.locator(".assembly").inner_text().strip()=="INTERNSHIPS"
+                assert page.locator(".assembly-note").inner_text().strip()=="APOLLO GLOBAL MANAGEMENT · SOFITRA ANALYTICS"
         page.goto(base+nav[4])
         assert page.locator(".question").evaluate("el=>getComputedStyle(el).opacity")=="1"
         print(width,errors,flush=True)
