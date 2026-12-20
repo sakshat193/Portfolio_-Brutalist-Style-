@@ -1503,7 +1503,7 @@ article .metrics small {
    a torn edge in two inks without changing phase, opacity or geometry. */
 :is(.cover .scene,.apollo .scene,.towers .scene,.highlights,.other,
     .about article:first-of-type,.apollo article:last-child,
-    .wall li:nth-child(odd),footer) {--stream-ink:var(--paper)}
+    .wall li:nth-child(odd)) {--stream-ink:var(--paper)}
 .education {--stream-ink:var(--ink)}
 
 .telemetry span {

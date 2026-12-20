@@ -103,15 +103,14 @@ with sync_playwright() as p:
                 errors.append("Overflow "+path)
             assert page.locator(".ghost-type b,.overprint b").first.is_visible(), path
             shot(i)
-            assert page.locator("main>section:not(.track),.scene,main>article,.wall li,footer").evaluate_all(
+            assert page.locator("main>section:not(.track),.scene,main>article,.wall li").evaluate_all(
                 "els=>els.every(el=>el.querySelectorAll(':scope > .stream-window').length===1)")
             if path=="/":
                 check_stream_seam(".track",".front",".scene")
                 check_stream_seam(".feature",".scene",".feature")
             if path==nav[5]:
                 check_stream_seam(".wall li:first-child",".wall",".wall li:first-child")
-            if path==nav[6]:
-                check_stream_seam("footer",".end","footer")
+            assert page.locator("footer .stream-window, footer .telemetry").count()==0, path
             if path==nav[6]:
                 assert page.locator(".end .print").evaluate("el=>getComputedStyle(el,'::before').clipPath==='none'")
                 for fraction in (.8,.45,.25,.8):
