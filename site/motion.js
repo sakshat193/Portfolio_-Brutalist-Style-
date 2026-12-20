@@ -28,6 +28,7 @@ const fallbackRail = CSS.supports("animation-timeline: view()")
   : document.querySelector(".procession");
 const home = document.body.classList.contains("cover");
 const words = home || document.body.classList.contains("apollo");
+const touchWords = words && matchMedia("(pointer: coarse)").matches;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const index = menu.querySelector("nav");
 const art = index.querySelector(".index-art");
@@ -124,7 +125,8 @@ function sampleText(selector) {
     c.fillText(line.textContent.toUpperCase(), x, baseline);
   }
   const pixels = c.getImageData(0, 0, w, h).data;
-  const size = Math.max(3, Math.ceil(Math.sqrt((w * h) / 22000)));
+  // Limit tiny source copies on phones, keeping the full-resolution ink masks.
+  const size = Math.max(3, Math.ceil(Math.sqrt((w * h) / (touchWords ? 13000 : 22000))));
   const cols = Math.ceil(w / size) + 2;
   const rows = Math.ceil(h / size) + 2;
   const depth = new Uint16Array(cols * rows);
@@ -135,12 +137,15 @@ function sampleText(selector) {
       const left = (i - 1) * size,
         top = (j - 1) * size,
         k = j * cols + i;
-      let ink = 0,
+      let opaque = 0,
+        ink = 0,
         sx = 0,
         sy = 0;
       for (let y = top; y < Math.min(top + size, h); y++) {
         for (let x = left; x < Math.min(left + size, w); x++) {
-          if (pixels[(y * w + x) * 4 + 3]) {
+          const alpha = pixels[(y * w + x) * 4 + 3];
+          if (alpha === 255) opaque++;
+          if (alpha) {
             ink++;
             sx += x;
             sy += y;
@@ -149,7 +154,7 @@ function sampleText(selector) {
       }
       if (!ink) continue;
       depth[k] = 1 + Math.min(depth[k - 1], depth[k - cols]);
-      tiles.push({ k, left, top, x: sx / ink, y: sy / ink });
+      tiles.push({ k, left, top, x: sx / ink, y: sy / ink, solid: opaque === size * size });
     }
   }
   let max = 1;
@@ -169,7 +174,7 @@ function sampleText(selector) {
     );
   }
   tiles.sort((a, b) => a.left - b.left || a.top - b.top);
-  return { image: c.canvas, tiles, size };
+  return { image: c.canvas, tiles, size, color: c.fillStyle };
 }
 const vocabulary = home
   ? ["DATA", "SCIENCE", "MODELS", "EVIDENCE", "SIGNALS", "SYSTEMS", "DECISIONS"]
@@ -226,10 +231,12 @@ function curl(p) {
   // once, even where several strands converge on a smaller destination.
   const plate = p < 0.5 ? start : end;
   const time = p < 0.5 ? p : 1 - p;
+  ctx.fillStyle = plate.color;
   for (const tile of plate.tiles) {
     if (tile.release < time) continue;
     const { left, top } = tile;
-    ctx.drawImage(plate.image, left, top, size, size, left, top, size, size);
+    if (tile.solid) ctx.fillRect(left, top, size, size);
+    else ctx.drawImage(plate.image, left, top, size, size, left, top, size, size);
   }
 
   for (let i = 0; i < particles.length; i++) {
@@ -251,17 +258,17 @@ function curl(p) {
       const width = Math.ceil(flow.widths[j] * smooth((swell - 0.48) * 2));
       ctx.drawImage(
         flow.labels, 0, (shade * vocabulary.length + j) * flow.row, flow.widths[j], flow.row,
-        Math.round(x - width / 2),
-        Math.round(y - flow.row / 2),
+        x - width / 2,
+        y - flow.row / 2,
         width,
         flow.row,
       );
     } else {
       ctx.fillStyle = inks[shade];
-      const chip = Math.round(size * (1 - 0.77 * swell));
+      const chip = size * (1 - 0.77 * swell);
       ctx.fillRect(
-        Math.round(x - chip * 0.5),
-        Math.round(y - chip * 0.5),
+        x - chip * 0.5,
+        y - chip * 0.5,
         chip,
         chip,
       );
@@ -393,16 +400,35 @@ function bleed(p) {
   ctx.restore();
 }
 
-function draw() {
+let targetProgress, changedAt, lastFrame;
+function draw(now = performance.now()) {
   queued = false;
   if (reduced.matches) return;
   const bounds = track.getBoundingClientRect();
   const header = document.querySelector("header").offsetHeight;
-  const p = clamp(
-    (header - bounds.top) /
-      Math.max(1, bounds.height - track.firstElementChild.offsetHeight),
-  );
-  if (fallbackRail) {
+  const travelHeight = Math.max(1, bounds.height - track.firstElementChild.offsetHeight);
+  let p = clamp((header - bounds.top) / travelHeight);
+  if (touchWords) {
+    // Fractional sticky bounds can leave a resting scroll one pixel short.
+    if (p * travelHeight < 1) p = 0;
+    else if ((1 - p) * travelHeight < 1) p = 1;
+  }
+  // Native touch scrolling can deliver unevenly spaced position updates.
+  // Fill the gaps without intercepting gestures or easing history jumps.
+  if (touchWords && flow && lastProgress !== undefined && p > 0 && p < 1) {
+    if (targetProgress !== p) {
+      targetProgress = p;
+      changedAt = now;
+    }
+    const delta = p - lastProgress;
+    if (Math.abs(delta) < .32 && Math.abs(delta) > .0005 && now - changedAt < 120) {
+      const dt = Math.min(32, Math.max(1, now - lastFrame));
+      p -= delta * Math.exp(-dt / 32);
+      requestDraw();
+    }
+  }
+  lastFrame = now;
+  if (fallbackRail && (p === 1 || lastProgress === 1 || lastProgress === undefined)) {
     const stage = fallbackRail.parentElement;
     if (getComputedStyle(stage).position === "sticky") {
       const region = stage.parentElement.getBoundingClientRect();

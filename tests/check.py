@@ -246,6 +246,27 @@ with sync_playwright() as p:
         wait_for_print()
         check_figures()
         page.close()
+    page=browser.new_page(viewport=dict(width=390,height=844),is_mobile=True,
+                          has_touch=True,device_scale_factor=3)
+    for path in (nav[0],nav[2]):
+        page.goto(base+path)
+        wait_for_print()
+        page.wait_for_selector(".weather canvas")
+        touch_frame=None
+        for pos in (.35,.51,.35,.9,0):
+            scroll(pos)
+            page.wait_for_function("""() => {
+                const t=document.querySelector('.track')
+                const target=(document.querySelector('header').offsetHeight-t.getBoundingClientRect().top)/
+                    (t.offsetHeight-t.firstElementChild.offsetHeight)
+                return Math.abs(Number(t.style.getPropertyValue('--p'))-target)<.001
+            }""",timeout=3000)
+            if pos==.35:
+                page.wait_for_timeout(160)
+                pixels=page.locator("canvas").evaluate("el=>el.toDataURL()")
+                if touch_frame: assert touch_frame==pixels
+                touch_frame=pixels
+    page.close()
     page=browser.new_page(java_script_enabled=False,viewport=dict(width=360,height=740))
     for path in paths:
         page.goto(base+path)
