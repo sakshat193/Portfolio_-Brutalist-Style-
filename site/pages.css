@@ -1081,6 +1081,22 @@ footer {
 .cover .scene:after {
   background: var(--paper);
 }
+/* The edge mask clips the shadow and engraved hatching to the dark sheet. */
+:is(.wall li:nth-child(odd), .about article:first-of-type,
+    .apollo article:last-child, .highlights, .other, footer)::after,
+.front::before {
+  content:"";
+  position:absolute;
+  inset:0 0 auto;
+  height:var(--tear);
+  background:url(/assets/deckle.svg#relief) center/100% 100% no-repeat;
+  pointer-events:none;
+  z-index:1;
+}
+.front::before {
+  inset:auto 0 0;
+  mask:url(/assets/deckle.svg) center/100% 100% no-repeat;
+}
 .cover.active .scene {
   height: var(--height);
 }

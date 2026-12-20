@@ -339,6 +339,26 @@ with sync_playwright() as p:
                 if touch_frame: assert touch_frame==pixels
                 touch_frame=pixels
     page.close()
+    # The navigation opt-in must be parsed before external CSS arrives.
+    for path in paths:
+        html=Path("dist"+path+"index.html").read_text(encoding="utf-8")
+        assert html.index("@view-transition") < html.index('rel="stylesheet"')
+    page=browser.new_page(viewport=dict(width=390,height=844))
+    errors=[]
+    page.on("pageerror",lambda err: errors.append(str(err)))
+    page.goto(base+nav[1])
+    page.evaluate("""() => {
+        document.startViewTransition=update=>{
+            update()
+            return {ready:Promise.reject(new DOMException("Opt-in disabled","InvalidStateError")),
+                    finished:Promise.resolve()}
+        }
+        document.querySelector('footer [aria-current]').click()
+    }""")
+    page.wait_for_selector("html[data-curtain]",state="attached",timeout=2000)
+    page.wait_for_selector("html[data-curtain],html[data-turn]",state="detached",timeout=2000)
+    assert not errors,errors
+    page.close()
     page=browser.new_page(java_script_enabled=False,viewport=dict(width=360,height=740))
     for path in paths:
         page.goto(base+path)

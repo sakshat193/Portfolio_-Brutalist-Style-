@@ -650,9 +650,6 @@ figure {
   width: 68%;
   background: repeating-radial-gradient(circle, var(--ink) 0 2%, transparent 2% 4%, var(--red) 4% 8%, transparent 8% 11%);
 }
-@view-transition {
-  navigation: auto;
-}
 @keyframes turn {
   from {
     clip-path: inset(0 0 100%);
@@ -933,6 +930,15 @@ figure {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
+  html[data-curtain]::after {
+    content:"";
+    position:fixed;
+    inset:0;
+    z-index:30;
+    pointer-events:none;
+    background:var(--ink) url(/assets/stock.svg);
+    animation:turn .38s cubic-bezier(.65,0,.35,1) reverse both;
+  }
   @keyframes split {
     from {
       clip-path: inset(0 49.9%);

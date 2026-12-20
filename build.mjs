@@ -289,6 +289,7 @@ for (const page of [...pages, ...projects]) {
     "dist" + url + "index.html",
     `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>@view-transition { navigation: auto; }</style>
 <title>${title} — Akshat Singh</title>
 <link rel="preload" href="/assets/anton.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/${id === "cover" ? "bridge" : id === "contact" ? "block" : "city"}.webp" as="image">
