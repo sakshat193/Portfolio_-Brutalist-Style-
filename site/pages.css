@@ -961,7 +961,7 @@ footer [aria-current] {
 @keyframes slide-ink {
   from {
     translate: var(--from, -2vw) 0;
-    opacity: 0.15;
+    opacity: 0.8;
   }
   to {
     translate: 0;
@@ -999,7 +999,7 @@ footer [aria-current] {
     ) {
       animation: slide-ink linear both;
       animation-timeline: view();
-      animation-range: entry 0% cover 17%;
+      animation-range: entry 0% entry 65%;
     }
     .about :is(.records div:nth-child(2), .education strong, .bio-copy) {
       --from: 2vw;
@@ -1474,3 +1474,85 @@ article .metrics small {
     transform: rotate(-1deg);
   }
 }
+.front .print:after {background-image:url(/assets/bridge.png)}
+.front .print {
+  mask-image:linear-gradient(180deg,black 78%,#000b 89%,transparent 99%);
+}
+.front .print:before {right:24%;top:12%}
+.cover .scene canvas {mask-image:linear-gradient(black 90%,transparent 100%)}
+.telemetry {
+ position:fixed;inset:var(--bar) 0 0;overflow:clip;pointer-events:none;
+ z-index:4;visibility:hidden;opacity:.21;color:#f54829;
+}
+.telemetry>div {position:absolute;top:0;bottom:0;width:22px;translate:-50% 0}
+.telemetry>div>div {position:absolute;left:50%;width:2px;background:linear-gradient(transparent,currentColor);animation:feed-fall linear infinite}
+.telemetry>div:nth-child(3n)>div {width:4px}
+.telemetry span {position:absolute;top:calc(100% + 6px);left:50%;translate:-50% 0;white-space:nowrap;writing-mode:vertical-rl;font:14px/1 Anton;letter-spacing:.08em}
+.telemetry>div:nth-child(4n) span {rotate:180deg}
+@keyframes feed-fall {
+ from {transform:translate3d(0,calc(-100% - 180px),0)}
+ to {transform:translate3d(0,105svh,0)}
+}
+body:has(details[open]) .telemetry {display:none}
+@media(prefers-reduced-motion:reduce){.telemetry{display:none}}
+@media(max-width:760px){.telemetry>div:nth-child(odd){display:none}}
+.wall {position:relative}
+@media(min-width:761px) and (max-aspect-ratio:13/10){.front .print:before {right:12%}}
+.cover :is(.front,.scene,.feature,.highlights,footer) {isolation:isolate}
+.cover :is(.feature,.highlights,footer) {position:relative}
+.ink-window {
+  position:absolute; inset:0; pointer-events:none; z-index:-1;
+  clip-path:inset(0); overflow:clip;
+}
+.cover .front .print {z-index:-2}
+.cover .feature .ink-window {clip-path:inset(0 0 0 0)}
+.cover .scene canvas {mask-image:none}
+/* Extend the drawable distance only, excluding the pinned viewport. */
+.cover.active .track {height:calc(375svh + 1.5 * var(--bar))}
+.apollo.active .track {height:calc(500svh + 1.5 * var(--bar))}
+.apollo .scene>.photo,.cryptix .scene>.photo,.about .scene>.photo {z-index:-2}
+.ink-window {user-select:none}
+.ink-window {container-type:size}
+.overprint {position:absolute;inset:var(--tear) auto var(--tear) 12%;width:12%;display:grid;place-items:center}
+.overprint b {writing-mode:vertical-rl;rotate:180deg;white-space:nowrap;
+  font:normal min(10cqw,12cqh)/1 Anton;color:#f1371e;opacity:.19;mask-image:url(/assets/press.svg)}
+@media(max-width:899px){.overprint{display:none}}
+:is(.highlights,.other) a:nth-of-type(odd) small {rotate:-7deg}
+:is(.highlights,.other) a:nth-of-type(even) small {rotate:6deg}
+.wall li:nth-child(odd) strong {transform:skewY(-4deg)}
+.wall li:nth-child(even) strong {transform:skewY(3deg)}
+.gallery h1,.wall>h1 {transform:skewY(-3deg);transform-origin:center}
+.feature-head h2,.highlights h2,.other h2 {transform:skewX(-9deg)}
+@media(min-width:900px){
+ article:not(.about article)>small {writing-mode:vertical-rl;rotate:178deg;justify-self:start;font-size:clamp(22px,2.45vw,48px)}
+ article:not(.about article):nth-of-type(even)>small {rotate:4deg}
+}
+.folio-strip {
+  position:absolute;right:.5vw;top:5%;writing-mode:vertical-rl;
+  max-height:77svh;white-space:pre;overflow:clip;
+  font:normal clamp(11px,1.65vw,34px)/1 Anton;
+  padding:.4em .18em;background:#de2b13;color:var(--paper);
+  pointer-events:none;clip-path:polygon(0 0,100% 0,100% 96%,0 100%);
+}
+.about .folio-strip,.projects .folio-strip,.contact .folio-strip {rotate:180deg;top:8%}
+.projects .folio-strip,.awards .folio-strip {max-height:22vw;top:2vw}
+.cryptix .folio-strip,.towers .folio-strip {left:.45vw;right:auto;background:var(--ink)}
+.about .sheet h1 {transform:skewY(-5deg) scaleX(.94)}
+.about .sheet span {transform:skewY(8deg);margin-top:.16em}
+.cryptix .sheet h1 {rotate:-4deg}
+.cryptix .sheet div {rotate:3deg}
+.contact .end h1 {rotate:-5deg;transform-origin:50% 50%}
+.contact .end > div:last-child {position:relative}
+.cover .front .folio-strip {max-height:37svh;top:3%}
+@media(max-width:760px){
+ .folio-strip {font-size:2.65vw;right:.3vw;max-height:56svh}
+ .cover .front .folio-strip {top:42%;max-height:24svh}
+ .contact .end h1 {rotate:-3deg}
+}
+@media(prefers-reduced-motion:reduce){.folio-strip{display:none}}
+.folio-strip {clip-path:none;padding-block:.55em;max-height:none;font-size:min(1.6vw,2.7svh)} @media(max-width:760px){.folio-strip{font-size:min(2.6vw,2.55svh)}}
+.towers .scene:before {
+ content:"";position:absolute;inset:0;z-index:-2;
+ background:url(/assets/city.png) left bottom/202cqmax auto;
+}
+.towers .scene .panels {background-image:none}

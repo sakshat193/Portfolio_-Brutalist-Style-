@@ -57,8 +57,8 @@ const links = (entries) =>
     .join("");
 const source = (url, label) =>
   `<a class="source" href="${url}">${label} ${arrow}</a>`;
-const stage = (html, label = "Scroll to explore") =>
-  `<section class="track"><div class="scene">${html}<span class="cue">↓ &nbsp; ${label}</span></div></section>`;
+const stage = (html, label = "Scroll to explore", id = "") =>
+  `<section class="track"${id ? ` id="${id}"` : ""}><div class="scene">${html}<span class="cue">↓ &nbsp; ${label}</span></div></section>`;
 const essay = (label, title, copy, refs = "") =>
   `<article><small>${label}</small><div><h2>${title}</h2>${copy}<div class="sources">${refs}</div></div></article>`;
 const panels = Array.from(
@@ -99,7 +99,7 @@ const stories = {
       [1, "About"],
     ])}</nav>
     <div class="stamp" aria-hidden="true">01—07<br>PORTFOLIO / 26</div></section>
-    ${stage(`<div class="origin" aria-hidden="true"><span>Data</span> <span>Science</span></div><canvas aria-hidden="true"></canvas><div class="intro"><small>Mumbai / DJSCE</small><h2>Decisions</h2><p>I’m Akshat, a computer science and data science student in Mumbai. I build tools that help people investigate suspicious calls, work with unfamiliar code and interpret uncertain predictions.</p>${source("/about/", "About me")}</div>`, "Scroll to assemble")}
+    ${stage(`<div class="origin" aria-hidden="true"><span>Data</span> <span>Science</span></div><canvas aria-hidden="true"></canvas><div class="intro"><small>Mumbai / DJSCE</small><h2>Decisions</h2><p>I’m Akshat, a computer science and data science student in Mumbai. I build tools that help people investigate suspicious calls, work with unfamiliar code and interpret uncertain predictions.</p>${source("/about/", "About me")}</div>`, "Scroll to assemble", "linework")}
     <section class="feature"><div class="feature-stage"><div class="feature-head"><h2>Selected work</h2>${source("/projects/", "All projects")}</div>
     <div class="procession">${posters}</div></div></section>
     <section class="highlights"><h2>In brief</h2>${[

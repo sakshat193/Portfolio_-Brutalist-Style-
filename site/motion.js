@@ -124,158 +124,20 @@ function sampleText(selector) {
     c.fillStyle = style.color;
     c.fillText(line.textContent.toUpperCase(), x, baseline);
   }
-  const pixels = c.getImageData(0, 0, w, h).data;
-  // Limit tiny source copies on phones, keeping the full-resolution ink masks.
-  const size = Math.max(3, Math.ceil(Math.sqrt((w * h) / (touchWords ? 13000 : 22000))));
-  const cols = Math.ceil(w / size) + 2;
-  const rows = Math.ceil(h / size) + 2;
-  const depth = new Uint16Array(cols * rows);
-  const tiles = [];
-  // Distance from bare paper gives the erosion order, including the counters.
-  for (let j = 1; j < rows - 1; j++) {
-    for (let i = 1; i < cols - 1; i++) {
-      const left = (i - 1) * size,
-        top = (j - 1) * size,
-        k = j * cols + i;
-      let opaque = 0,
-        ink = 0,
-        sx = 0,
-        sy = 0;
-      for (let y = top; y < Math.min(top + size, h); y++) {
-        for (let x = left; x < Math.min(left + size, w); x++) {
-          const alpha = pixels[(y * w + x) * 4 + 3];
-          if (alpha === 255) opaque++;
-          if (alpha) {
-            ink++;
-            sx += x;
-            sy += y;
-          }
-        }
-      }
-      if (!ink) continue;
-      depth[k] = 1 + Math.min(depth[k - 1], depth[k - cols]);
-      tiles.push({ k, left, top, x: sx / ink, y: sy / ink, solid: opaque === size * size });
-    }
-  }
-  let max = 1;
-  for (let i = tiles.length - 1; i >= 0; i--) {
-    const { k } = tiles[i];
-    depth[k] = Math.min(depth[k], 1 + depth[k + 1], 1 + depth[k + cols]);
-    max = Math.max(max, depth[k]);
-  }
-  for (const tile of tiles) {
-    const { k, x, y } = tile;
-    const grain =
-      Math.sin(k * 13.47) * 0.07 + Math.sin(x * 0.08 + y * 0.051) * 0.065;
-    tile.release = 0.39 * clamp(0.13 + (0.78 * (depth[k] - 1)) / max + grain);
-    tile.angle = Math.atan2(
-      depth[k - cols] - depth[k + cols],
-      depth[k - 1] - depth[k + 1],
-    );
-  }
-  tiles.sort((a, b) => a.left - b.left || a.top - b.top);
-  return { image: c.canvas, tiles, size, color: c.fillStyle };
+  return {image:c.canvas, runs:runs(c.canvas)};
 }
 const vocabulary = home
   ? ["DATA", "SCIENCE", "MODELS", "EVIDENCE", "SIGNALS", "SYSTEMS", "DECISIONS"]
   : ["INTERNSHIPS", "APOLLO", "SOFITRA", "EXPERIENCE", "SYSTEMS", "ANALYTICS"];
 
 function prepareWords() {
-  flow = null;
-  if (!reduced.matches && w && h) {
-    const start = sampleText(home ? ".origin span" : ".scene h1");
-    const end = sampleText(home ? ".intro h2" : ".assembly");
-    const count = Math.max(start.tiles.length, end.tiles.length);
-    if (start.tiles.length && end.tiles.length) {
-      const particles = Array.from({ length: count }, (_, i) => {
-        const a = start.tiles[Math.floor((i * start.tiles.length) / count)];
-        const b = end.tiles[Math.floor((i * end.tiles.length) / count)];
-        return {
-          a,
-          b,
-          spin: Math.sin(i * 47) * 1.8,
-          reach: 0.09 + 0.16 * (1 + Math.cos(i * 5)) * 0.5,
-        };
-      });
-      // Rasterize each colour once, keeping text layout out of the scroll loop.
-      const fontSize = Math.max(11, Math.round(w * 0.008));
-      const labels = document.createElement("canvas");
-      const row = fontSize + 4;
-      const widths = vocabulary.map(word => Math.ceil(fontSize * 0.62 * word.length));
-      labels.width = Math.max(...widths);
-      labels.height = row * vocabulary.length * inks.length;
-      const c = labels.getContext("2d");
-      c.font = "bold " + fontSize + "px monospace";
-      inks.forEach((color, shade) => {
-        c.fillStyle = color;
-        vocabulary.forEach((word, j) =>
-          c.fillText(word, 0, (shade * vocabulary.length + j) * row + fontSize),
-        );
-      });
-      flow = { start, end, particles, labels, widths, row };
-    }
-  }
-  track.classList.toggle("weather", !!flow);
+  const start=sampleText(home ? ".origin span" : ".scene h1");
+  const end=sampleText(home ? ".intro h2" : ".assembly");
+  end.columns=inkColumns(end.image);
+  flow=start.runs.length && end.runs.length ? {start,end} : null;
+  track.classList.toggle("weather",!!flow);
 }
-
 const inks = ["#eae5d9", "#ffce99", "#ff9d57", "#ff7139", "#ff4829", "#fc3924"];
-function curl(p) {
-  if (!flow) return;
-  const { start, end, particles } = flow;
-  const { size } = start;
-  if (p === 0 || p === 1) {
-    ctx.drawImage(p === 0 ? start.image : end.image, 0, 0);
-    return;
-  }
-  // Paint only unreleased or settled pieces. Each tile is printed exactly
-  // once, even where several strands converge on a smaller destination.
-  const plate = p < 0.5 ? start : end;
-  const time = p < 0.5 ? p : 1 - p;
-  ctx.fillStyle = plate.color;
-  for (const tile of plate.tiles) {
-    if (tile.release < time) continue;
-    const { left, top } = tile;
-    if (tile.solid) ctx.fillRect(left, top, size, size);
-    else ctx.drawImage(plate.image, left, top, size, size, left, top, size, size);
-  }
-
-  for (let i = 0; i < particles.length; i++) {
-    const { a, b, spin, reach } = particles[i];
-    const t = (p - a.release) / (1 - b.release - a.release);
-    if (t <= 0 || t >= 1) continue;
-    const mix = smooth(t);
-    const swell = Math.sin(Math.PI * t);
-    const radius = swell * reach * Math.min(w, h);
-    const angle =
-      (1 - mix) * a.angle + mix * b.angle + spin * swell + Math.sin(t * 6.28);
-    const x = a.x + (b.x - a.x) * mix + Math.cos(angle) * radius;
-    const y = a.y + (b.y - a.y) * mix + Math.sin(angle) * radius;
-    const shade = Math.round(
-      (inks.length - 1) * clamp(t + 0.12 * spin * swell),
-    );
-    if (i % 13 === 0 && swell > 0.48) {
-      const j = i % vocabulary.length;
-      const width = Math.ceil(flow.widths[j] * smooth((swell - 0.48) * 2));
-      ctx.drawImage(
-        flow.labels, 0, (shade * vocabulary.length + j) * flow.row, flow.widths[j], flow.row,
-        x - width / 2,
-        y - flow.row / 2,
-        width,
-        flow.row,
-      );
-    } else {
-      ctx.fillStyle = inks[shade];
-      const chip = size * (1 - 0.77 * swell);
-      ctx.fillRect(
-        x - chip * 0.5,
-        y - chip * 0.5,
-        chip,
-        chip,
-      );
-    }
-  }
-}
-
 // Sample the lower silhouette of SIGNAL. Only uninterrupted runs of ink
 // can support a neck, so no drop can hang from a counter or letter gap.
 let signal;
@@ -438,6 +300,7 @@ function draw(now = performance.now()) {
       fallbackRail.style.transform = "translate3d(" + (edge - travel * progress) + "px,0,0)";
     } else fallbackRail.style.removeProperty("transform");
   }
+
   if (p === lastProgress) return;
   lastProgress = p;
   track.style.setProperty("--p", p);
@@ -445,11 +308,11 @@ function draw(now = performance.now()) {
   if (ctx && w && h) {
     ctx.clearRect(0, 0, w, h);
     if (document.body.classList.contains("signal")) bleed(p);
-    else if (home) curl(clamp(p * 1.32));
+    else if (home) linePrint(clamp(p * 1.32));
     else {
       // Reserve the final part of the same scroll track for the byline.
       const settled = 0.94;
-      curl(clamp(p / settled));
+      linePrint(clamp(p / settled));
       track.style.setProperty("--byline", smooth((p - settled) / (1 - settled)));
     }
   }
@@ -534,4 +397,222 @@ if (window.Lenis) {
   menu.addEventListener("toggle", () =>
     menu.open ? scroll?.stop() : scroll?.start(),
   );
+}
+
+// Local print study
+function runs(image) {
+  const pixels=image.getContext('2d').getImageData(0,0,w,h).data;
+  const strips=[];
+  for(let x=0;x<w;x+=Math.max(3,Math.round(w/144))){
+    let top=-1;
+    for(let y=0;y<=h;y++){
+      if(y<h && pixels[4*(y*w+x)+3]>128){
+        if(top<0) top=y;
+      } else if(top>=0){
+        strips.push({x,top,bottom:y});
+        top=-1;
+      }
+    }
+  }
+  return strips;
+}
+function randomInk(i) {
+  const n=Math.sin(i*127.1+311.7)*43758.5453;
+  return n-Math.floor(n);
+}
+// Include every pixel in a slice, even where a curve misses its left edge.
+function inkColumns(image){
+  const data=image.getContext("2d").getImageData(0,0,w,h).data;
+  const step=Math.max(3,Math.round(w/144)), columns=[];
+  for(let x=0;x<w;x+=step){
+    const width=Math.min(step,w-x);
+    let top=h,bottom=0,anchor=x;
+    for(let y=0;y<h;y++){
+      for(let u=x;u<x+width;u++){
+        if(data[(y*w+u)*4+3]===0)continue;
+        if(y<top){top=y;anchor=u;}
+        bottom=y+1;
+        break;
+      }
+    }
+    if(bottom)columns.push({x,width,top,bottom,anchor});
+  }
+  return columns;
+}
+function linePrint(p) {
+  if(!flow)return;
+  if(p===0||p>=.985) return ctx.drawImage(p===0?flow.start.image:flow.end.image,0,0);
+  const {start,end}=flow;
+  const step=Math.max(3,Math.round(w/144));
+  const a=start.runs;
+
+  ctx.save();
+  ctx.font="bold 11px monospace";
+  // The outgoing ink keeps moving below the sheet. Nothing turns upward.
+  for(let i=0;i<a.length;i++){
+    const s=a[i], r=randomInk(s.x), q=randomInk(i+700);
+    const t=clamp((p-r*.17)/.41);
+    if(!t || t===1)continue;
+    const fall=h-s.top+h*.65;
+    const x=s.x+(.5-q)*w*(home?.24:.14);
+    const y=s.bottom+.1*h*q;
+    const bend=Math.abs(x-s.x);
+    const k=Math.sin(t*7+q*16)*.029*w;
+    ctx.beginPath();
+    ctx.moveTo(s.x,s.top);
+    ctx.lineTo(s.x,y);
+    ctx.lineTo(x,y+bend);
+    ctx.lineTo(x,y+bend+.12*h);
+    ctx.lineTo(x+k,y+bend+.12*h+Math.abs(k));
+    ctx.lineTo(x+k,h*2);
+    const head=fall*smooth(t*1.55), tail=fall*smooth((t-.26)/.74);
+    ctx.setLineDash([Math.max(.1,head-tail),h*4]);
+    ctx.lineDashOffset=-tail;
+    ctx.strokeStyle=inks[Math.round(t*4)];
+    ctx.lineWidth=Math.max(2.2,step*(.53+.93*q));
+    ctx.globalAlpha=(.4+q*.55)*Math.min(1,t*8,(1-t)*6);
+    ctx.stroke();
+    if(i%10===0 && i<10*vocabulary.length && t>.16 && t<.75){
+      ctx.save();
+      ctx.fillStyle=ctx.strokeStyle;
+      ctx.translate(s.x+3,s.top+head);
+      ctx.rotate(-Math.PI/2);
+      ctx.fillText(vocabulary[Math.floor(i/10)%vocabulary.length],0,8);
+      ctx.restore();
+    }
+  }
+  ctx.setLineDash([]);
+  ctx.globalAlpha=1;
+  // Release each source slice downwards, preserving counters and edges.
+  for(let x=0;x<w;x+=step){
+    const t=smooth((p-.17*randomInk(x))/.31);
+    if(t<1)ctx.drawImage(start.image,x,0,step,h,x,t*h,step,h);
+  }
+  // A single front drives the falling tail and the ink it leaves behind.
+  for(let i=0;i<end.columns.length;i++){
+    const {x,width,top,bottom,anchor}=end.columns[i];
+    const r=randomInk(x), q=randomInk(i+700);
+    const arrival=.62+.12*r;
+    const t=smooth((p-.36-.10*r)/(arrival-.36-.10*r));
+    const fill=smooth((p-arrival)/(.96+.025*r-arrival));
+    const tail=1-smooth(fill/.89);
+    const tip=top*t;
+    const length=Math.min(tip,h*(.14+.38*q))*tail;
+    if(length>.01){
+      const weight=Math.min(width,step*(.56+.4*r))*(.35+.65*tail);
+      const center=x+width*.5+(anchor+.5-x-width*.5)*(1-tail);
+      ctx.globalAlpha=(.42+.55*q)*tail*smooth(t*6);
+      ctx.fillStyle=inks[Math.round(2+3*t)];
+      ctx.fillRect(center-weight/2,tip-length,weight,length);
+      if(i%9===0 && i<9*vocabulary.length && t<1){
+        ctx.save();
+        ctx.globalAlpha*=1-smooth((t-.62)/.38);
+        ctx.translate(center,tip);
+        ctx.rotate(-Math.PI/2);
+        ctx.fillText(vocabulary[i/9],0,-3);
+        ctx.restore();
+      }
+    }
+    if(fill>0){
+      ctx.globalAlpha=1;
+      const height=fill*(bottom-top);
+      ctx.drawImage(end.image,x,top,width,height,x,top,width,height);
+    }
+  }
+  ctx.restore();
+}
+{
+  // One edition per route. Each phrase is assigned once, never cycled.
+  const editions={
+    cover:["01 / PORTFOLIO","INPUT","MODEL","OUTPUT","CONTEXT"],
+    about:["02 / PROFILE","CAMPUS","COURSEWORK","SOCIETIES","PRACTICE"],
+    apollo:["03 / INDUSTRY","WORKFLOWS","AUTOMATION","ANALYSIS"],
+    projects:["04 / SELECTED","PROTOTYPES","ARCHIVE"],
+    awards:["06 / HONOURS","HACKATHON","FINALISTS","BUILD","TEAMWORK"],
+    signal:["05 / RESEARCH","ABSTENTION","COVERAGE"],
+    cryptix:["04.1 / INDIA NEXT","DETECTION","REVIEW"],
+    towers:["04.2 / DEVHACKS","AGGREGATION","CLIENTS"],
+    contact:["07 / CONTACT","CORRESPONDENCE"]
+  };
+  const terms=editions[document.body.classList[0]];
+  const hero=document.querySelector(".front,.scene,.gallery,.end,.wall");
+  const rail=document.createElement("div");
+  rail.className="folio-strip";
+  rail.setAttribute("aria-hidden","true");
+  rail.textContent=terms[0];
+  hero.prepend(rail);
+  const labels=terms.slice(1);
+  if(!document.body.classList.contains("about")){
+    for(const article of document.querySelectorAll("main>article")){
+      const layer=document.createElement("div");
+      layer.className="ink-window";
+      layer.setAttribute("aria-hidden","true");
+      const type=document.createElement("div");
+      type.className="overprint";
+      const tag=document.createElement("b");
+      tag.textContent=labels.pop();
+      type.append(tag);
+      layer.append(type);
+      article.append(layer);
+    }
+  }
+  // One viewport clock. Only the occlusion map responds to scrolling.
+  const feed=document.createElement("div");
+  feed.className="telemetry";
+  feed.setAttribute("aria-hidden","true");
+  const lanes=[];
+  for(let i=0;i<10;i++){
+    const lane=document.createElement("div");
+    const trail=document.createElement("div");
+    const x=.04+i*.101;
+    lane.style.left=x*100+"%";
+    const word=i%2===1?labels.shift():null;
+    if(word){
+      const label=document.createElement("span");
+      label.textContent=word;
+      trail.append(label);
+    }
+    trail.style.cssText="height:"+(15+randomInk(i+3)*33)+"svh;animation-duration:"+(9+randomInk(i+2)*12)+"s;animation-delay:-"+(randomInk(i+1)*19)+"s";
+    lane.append(trail);
+    feed.append(lane);
+    lanes.push({lane,x,half:word?10:3});
+  }
+  document.body.append(feed);
+  const guards=[...document.querySelectorAll(
+    "main :is(h1,h2,h3,p,small,strong,dt,dd,a,figure,.name,.award-copy,.assembly,.intro,.origin,.cue,.stamp,.study,.question,.sheet>div,.sync,.panels b,.junior,.bio-copy,.sources,.education>div:last-child),.overprint b,.folio-strip,footer"
+  )];
+  let pending=false;
+  function maskInk(){
+    pending=false;
+    if(reduced.matches)return;
+    const area=feed.getBoundingClientRect();
+    const boxes=guards.map(el=>el.getBoundingClientRect()).filter(b=>b.width && b.height && b.bottom>area.top-60 && b.top<area.bottom+60);
+    for(const {lane,x,half} of lanes){
+      const at=x*area.width, pad=half+9;
+      const cuts=boxes.filter(b=>b.left-pad<at && at<b.right+pad)
+        .map(b=>[Math.floor(b.top-area.top)-10,Math.ceil(b.bottom-area.top)+10])
+        .sort((a,b)=>a[0]-b[0]);
+      const merged=[];
+      for(const cut of cuts){
+        const last=merged.at(-1);
+        if(last && cut[0]<last[1]+72)last[1]=Math.max(last[1],cut[1]);
+        else merged.push(cut);
+      }
+      const stops=merged.map(([a,b])=>"black "+(a-34)+"px, transparent "+a+"px, transparent "+b+"px, black "+(b+34)+"px");
+      lane.style.maskImage=stops.length?"linear-gradient(to bottom,"+stops.join(",")+")":"none";
+    }
+    feed.style.visibility="visible";
+  }
+  function refreshInk(){
+    if(!pending){pending=true;requestAnimationFrame(maskInk)}
+  }
+  addEventListener("scroll",refreshInk,{passive:true});
+  addEventListener("resize",refreshInk);
+  addEventListener("pageshow",refreshInk);
+  reduced.addEventListener("change",refreshInk);
+  const observer=new ResizeObserver(refreshInk);
+  observer.observe(document.body);
+  observer.observe(feed);
+  document.fonts.ready.then(refreshInk);
+  refreshInk();
 }
