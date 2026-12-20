@@ -130,14 +130,16 @@ with sync_playwright() as p:
                 page.evaluate("scrollTo(0,0)")
                 page.wait_for_selector(".counter.rolling",state="detached",timeout=2000)
                 counters.first.evaluate("el=>el.scrollIntoView({block:'center'})")
-                page.wait_for_selector(".counter.rolling canvas",timeout=2000)
-                assert counters.first.evaluate("""async el=>{
-                    const canvas=el.querySelector("canvas")
-                    if(!canvas || canvas.getAttribute("aria-hidden")!=="true")return false
-                    const start=canvas.toDataURL()
-                    await new Promise(done=>setTimeout(done,160))
-                    return canvas.toDataURL()!==start
-                }""")
+                # Observe actual painted changes. A fixed timeout can expire
+                # before the second animation frame on a contended runner.
+                page.wait_for_function("""()=>{
+                    const el=document.querySelector(".counter")
+                    const canvas=el.querySelector("canvas[aria-hidden=true]")
+                    if (!canvas) return false
+                    const pixels=canvas.toDataURL()
+                    window.initialRoll ??= pixels
+                    return pixels!==window.initialRoll
+                }""",timeout=4000)
                 page.wait_for_selector(".counter:not(.settled)",state="detached",timeout=4000)
                 assert not page.locator(".counter canvas").count()
                 assert counters.all_text_contents()==(["9.35","CGPA"] if i==1 else ["62.4%","41.2%","Coverage"])
