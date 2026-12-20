@@ -81,4 +81,14 @@
   };
   addEventListener("pageswap", e => transition(e, e.activation));
   addEventListener("pagereveal", e => transition(e, window.navigation?.activation));
+  // Let the browser warm only internal HTML on hover or touch intent.
+  if (HTMLScriptElement.supports?.("speculationrules") && !navigator.connection?.saveData) {
+    const rules = document.createElement("script");
+    rules.type = "speculationrules";
+    const destinations = routes.map(([path]) => path).filter(path => path !== location.pathname);
+    rules.textContent = JSON.stringify({
+      prefetch: [{where: {href_matches: destinations}, eagerness: "moderate"}],
+    });
+    document.head.append(rules);
+  }
 })();
