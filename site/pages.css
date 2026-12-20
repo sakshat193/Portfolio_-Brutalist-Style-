@@ -101,7 +101,6 @@ body:has(details[open]) main {
   line-height: 0.97;
 }
 .about .sheet {
-  height: 112%;
   display: grid;
   place-items: center;
   will-change: transform;
@@ -130,8 +129,16 @@ body:after {
   background-color: #da3820;
   background-blend-mode: multiply;
 }
+:is(.about, .cryptix) .scene {
+  --stencil-height:112%;
+  --stencil-top:-4%;
+  --stencil-rule:5vh;
+  --stencil-angle:-1deg;
+  --stream-ink:var(--paper);
+}
 :is(.about, .cryptix) .sheet {
-  top: -4%;
+  height:var(--stencil-height);
+  top:var(--stencil-top);
   inset-inline: -5%;
 }
 article h3 {
@@ -1023,7 +1030,8 @@ footer [aria-current] {
 :root {
   --tear: clamp(20px, 3.1vw, 72px);
 }
-:is(.bio, .education, article, .wall li, footer, .highlights, .other) {
+:is(.bio, .education, article, .wall li, footer, .highlights, .other,
+    .cover .track, .cover .feature) {
   position: relative;
   margin-top: calc(-1 * var(--tear));
   mask:
@@ -1067,24 +1075,15 @@ footer {
   }
   .end > div:last-child {margin-bottom:4vw}
 }
-.front:after,
-.cover .scene:after,
-.contact .end:after {
-  content: "";
-  position: absolute;
-  inset: auto 0 0;
-  height: var(--tear);
-  background: var(--ink);
-  mask: url(/assets/deckle.svg) center/100% 100%;
-  pointer-events: none;
-}
-.cover .scene:after {
-  background: var(--paper);
+/* The incoming sheet owns its torn edge and the field behind its content.
+   Painting a solid tear over the outgoing sheet would erase a strip of ink. */
+.cover .feature {background:var(--paper)}
+@media (min-width:761px) and (min-height:590px) {
+  .cover.active .feature-stage {padding-top:max(3svh,var(--tear))}
 }
 /* The edge mask clips the shadow and engraved hatching to the dark sheet. */
 :is(.wall li:nth-child(odd), .about article:first-of-type,
-    .apollo article:last-child, .highlights, .other, footer)::after,
-.front::before {
+    .apollo article:last-child, .highlights, .other, footer, .cover .track)::after {
   content:"";
   position:absolute;
   inset:0 0 auto;
@@ -1092,10 +1091,6 @@ footer {
   background:url(/assets/deckle.svg#relief) center/100% 100% no-repeat;
   pointer-events:none;
   z-index:1;
-}
-.front::before {
-  inset:auto 0 0;
-  mask:url(/assets/deckle.svg) center/100% 100% no-repeat;
 }
 .cover.active .scene {
   height: var(--height);
@@ -1437,7 +1432,6 @@ article .metrics small {
   display: grid;
   align-content: center;
   justify-items: center;
-  height: 112%;
   gap: 3cqh;
   padding-bottom: 5cqh;
   inset-inline: -5%;
@@ -1503,8 +1497,15 @@ article .metrics small {
 .cover .scene canvas {mask-image:linear-gradient(black 90%,transparent 100%)}
 .telemetry {
  position:fixed;inset:var(--bar) 0 0;overflow:clip;pointer-events:none;
- color:#f54829;
+ color:var(--stream-ink,#f54829);
 }
+/* Tint each clipped copy, never the whole lane. The same word can cross
+   a torn edge in two inks without changing phase, opacity or geometry. */
+:is(.cover .scene,.apollo .scene,.towers .scene,.highlights,.other,
+    .about article:first-of-type,.apollo article:last-child,
+    .wall li:nth-child(odd),footer) {--stream-ink:var(--paper)}
+.education {--stream-ink:var(--ink)}
+
 .telemetry span {
  position:absolute;bottom:100%;writing-mode:vertical-rl;
  font:14px/1 Anton;white-space:nowrap;letter-spacing:.045em;
@@ -1515,7 +1516,10 @@ article .metrics small {
 .telemetry span:nth-child(even){writing-mode:vertical-lr}
 body:has(details[open]) .telemetry {visibility:hidden}
 @media(prefers-reduced-motion:reduce){.telemetry{display:none}}
-.wall {position:relative}
+.wall {position:relative;isolation:isolate;display:grid}
+.wall > .stream-window {grid-row:1 / 2}
+.wall h1 {grid-row:1}
+.wall ol {grid-row:2}
 @media(min-width:761px) and (max-aspect-ratio:13/10){.front .print:before {right:12%}}
 main>section:not(.track,.wall),main>article,.wall li {
   position:relative;
@@ -1599,7 +1603,15 @@ main>section:not(.track,.wall),main>article,.wall li {
 
 /* Black ink covers the stream. White knockout type transmits the layer
    underneath. Screen uses the opposite polarity on the city stencils. */
-:is(.about,.cryptix) .scene .stream-window {z-index:-1}
+/* Screen blend admits the field through the stencil. Follow the moving
+   edge too, so the uncovered part of the fixed photo gets no lettering. */
+:is(.about,.cryptix) .scene .stream-window {
+  z-index:-1;
+  --bottom:calc(var(--stencil-top) + (1 - var(--p)) * var(--stencil-height) - var(--stencil-rule));
+  --rise:calc(-50cqw * tan(var(--stencil-angle)));
+  clip-path:polygon(0 0,100% 0,100% max(0px,calc(var(--bottom) - var(--rise))),
+                    0 max(0px,calc(var(--bottom) + var(--rise))));
+}
 .bio h2 span {mask-image:url(/assets/press.svg)}
 .bio-title small {display:inline-block;background:transparent}
 .ghost-type {

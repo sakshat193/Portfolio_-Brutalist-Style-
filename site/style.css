@@ -198,7 +198,6 @@ details nav :is(small, [aria-current], a:hover) {
 }
 footer {
   justify-content: space-between;
-  border-top: 2px solid;
 }
 footer a {
   min-height: 44px;
@@ -497,7 +496,7 @@ canvas {
   background: white;
   mix-blend-mode: screen;
   transform: translateY(calc(-100% * var(--p)));
-  border-bottom: 5vh solid red;
+  border-bottom: var(--stencil-rule) solid red;
 }
 .sheet h1,
 .sheet div {
@@ -817,7 +816,7 @@ figure {
   box-shadow: 0.045em 0.035em 0 var(--red);
 }
 .sheet {
-  transform: translateY(calc(-100% * var(--p))) rotate(-1deg);
+  transform: translateY(calc(-100% * var(--p))) rotate(var(--stencil-angle));
   left: -2%;
   right: -2%;
   top: -3%;

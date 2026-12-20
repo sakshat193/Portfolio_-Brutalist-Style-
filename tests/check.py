@@ -48,6 +48,26 @@ def check_cover():
     }""")
     assert frames[0]==frames[2] and frames[0][0]<frames[1][0] and frames[0][1]>frames[1][1], frames
 
+def check_stream_seam(selector, before, after):
+    page.locator(selector).first.evaluate("el=>scrollBy(0,el.getBoundingClientRect().top-innerHeight*.4)")
+    page.wait_for_function("""([a,b])=>{
+        const feeds=[a,b].map(s=>document.querySelector(s+' > .stream-window > .telemetry'))
+        return feeds.every(f=>f?.firstElementChild?.style.transform)
+    }""",arg=[before,after],timeout=3000)
+    assert page.evaluate("""([a,b])=>{
+        const [left,right]=[a,b].map(s=>document.querySelector(s+' > .stream-window > .telemetry'))
+        const previous=left.parentElement.getBoundingClientRect()
+        const next=right.parentElement.getBoundingClientRect()
+        const overlap=previous.bottom-next.top
+        return overlap>=19 && getComputedStyle(left).color!==getComputedStyle(right).color &&
+          [...left.children].every((lane,i)=>{
+            const other=right.children[i], r=lane.getBoundingClientRect(), q=other.getBoundingClientRect()
+            return lane.textContent===other.textContent && lane.style.opacity===other.style.opacity &&
+              Math.abs(r.x-q.x)<1 && Math.abs(r.y-q.y)<1
+          })
+    }""",[before,after]),(page.url,before,after)
+    page.evaluate("scrollTo(0,0)")
+
 def check_figures():
     assert page.locator("figure").evaluate_all("""figures=>figures.every(fig=>{
         const panel=fig.getBoundingClientRect()
@@ -83,6 +103,15 @@ with sync_playwright() as p:
                 errors.append("Overflow "+path)
             assert page.locator(".ghost-type b,.overprint b").first.is_visible(), path
             shot(i)
+            assert page.locator("main>section:not(.track),.scene,main>article,.wall li,footer").evaluate_all(
+                "els=>els.every(el=>el.querySelectorAll(':scope > .stream-window').length===1)")
+            if path=="/":
+                check_stream_seam(".track",".front",".scene")
+                check_stream_seam(".feature",".scene",".feature")
+            if path==nav[5]:
+                check_stream_seam(".wall li:first-child",".wall",".wall li:first-child")
+            if path==nav[6]:
+                check_stream_seam("footer",".end","footer")
             if path==nav[6]:
                 assert page.locator(".end .print").evaluate("el=>getComputedStyle(el,'::before').clipPath==='none'")
                 for fraction in (.8,.45,.25,.8):

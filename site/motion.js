@@ -687,7 +687,7 @@ function linePrint(p) {
     }
     wake();
   },{rootMargin:"80px 0px"});
-  const sheets=document.querySelectorAll("main>section:not(.track,.wall),.scene,main>article,.wall li");
+  const sheets=document.querySelectorAll("main>section:not(.track),.scene,main>article,.wall li,footer");
   const windows=[...sheets].map(sheet=>{
     const frame=document.createElement("div");
     frame.className="stream-window";
