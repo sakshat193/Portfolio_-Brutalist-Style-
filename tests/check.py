@@ -31,6 +31,8 @@ def scroll(position):
     page.evaluate("()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(resolve))))")
 
 def check_cover():
+    assert page.locator(".name h1 svg").evaluate("""el=>el.getAnimations().some(a=>
+        a.animationName==="star-turn" && a.effect.getTiming().iterations===Infinity)""")
     assert page.locator(".front nav small").all_text_contents()==["01","02","03"]
     assert page.locator(".front nav a").evaluate_all("els=>els.map(a=>a.pathname)")==[nav[3],nav[4],nav[1]]
     frames=page.locator(".front .print").evaluate("""async art=>{
@@ -229,6 +231,17 @@ with sync_playwright() as p:
                 for pos in [0,.12,.42,.7,.95,1,.95,.7,.42,.12,0]:
                     scroll(pos)
                     pixels=page.locator(".scene canvas").evaluate("el=>el.toDataURL()")
+                    if pos==.12:
+                        assert page.evaluate("""async url=>{
+                            // Read the frame copy so Chromium keeps the live canvas GPU-backed.
+                            const image=new Image()
+                            image.src=url
+                            await image.decode()
+                            const c=new OffscreenCanvas(image.width,1).getContext("2d")
+                            c.drawImage(image,0,1-image.height)
+                            const row=c.getImageData(0,0,image.width,1)
+                            return !row.data.some((v,i)=>i%4===3 && v>0)
+                        }""",pixels), "Ink clipped against bottom edge"
                     if pos in frames:
                         assert frames[pos]==pixels, (path,pos,"Reverse scroll mismatch")
                     frames[pos]=pixels
@@ -341,6 +354,7 @@ with sync_playwright() as p:
                 })"""), (path,width,"Reduced-motion text hidden or clipped")
             assert page.locator(".scene canvas").evaluate("el=>getComputedStyle(el).display==='none'")
             if path==nav[0]:
+                assert page.locator(".name h1 svg").evaluate("el=>!el.getAnimations().length")
                 assert page.locator(".origin").evaluate("el=>getComputedStyle(el).display!=='none'")
                 assert page.locator(".intro h2").is_visible()
             else:

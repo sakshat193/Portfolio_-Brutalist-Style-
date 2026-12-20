@@ -168,6 +168,22 @@ function prepareWords() {
   const start=sampleText(home ? ".origin span" : ".scene h1");
   const end=sampleText(home ? ".intro h2" : ".assembly");
   start.runs=runs(start.image);
+  // Safari can expose the bottom of the sticky sheet as its toolbar retracts.
+  // Cache only the torn margin. Erase outgoing ink before drawing the new word.
+  const edge=document.createElement("canvas");
+  edge.width=w;
+  edge.height=Math.ceil(h*.19);
+  const brush=edge.getContext("2d");
+  const strand=Math.max(2,Math.round(w/230));
+  for(let x=0;x<w;x+=strand){
+    const y=Math.floor(edge.height*.83*randomInk(x+501));
+    const fade=brush.createLinearGradient(0,y,0,y+edge.height*.16);
+    fade.addColorStop(0,"transparent");
+    fade.addColorStop(1,"black");
+    brush.fillStyle=fade;
+    brush.fillRect(x,y,strand,edge.height-y);
+  }
+  start.edge=edge;
   end.columns=inkColumns(end.image);
   flow=start.runs.length && end.columns.length ? {start,end} : null;
   track.classList.toggle("weather",!!flow);
@@ -501,10 +517,11 @@ function linePrint(p) {
     ctx.lineTo(x,y+bend+.12*h);
     ctx.lineTo(x+k,y+bend+.12*h+Math.abs(k));
     ctx.lineTo(x+k,h*2);
-    const head=fall*smooth(t*1.55), tail=fall*smooth((t-.26)/.74);
-    ctx.setLineDash([Math.max(.1,head-tail),h*4]);
+    const head=fall*smooth(t*1.55), tail=fall*smooth(t)*(.25+.33*q+.75*t*t);
+    if(tail>=head)continue;
+    ctx.setLineDash([head-tail,h*4]);
     ctx.lineDashOffset=-tail;
-    ctx.strokeStyle=inks[Math.round(t*4)];
+    ctx.strokeStyle=home ? inks[Math.round(t*4)] : inks[0];
     ctx.lineWidth=Math.max(2.2,step*(.53+.93*q));
     ctx.globalAlpha=(.4+q*.55)*Math.min(1,t*8,(1-t)*6);
     ctx.stroke();
@@ -523,6 +540,11 @@ function linePrint(p) {
   for(let x=0;p<.48 && x<w;x+=step){
     const t=smooth((p-.17*randomInk(x))/.31);
     if(t<1)ctx.drawImage(start.image,x,0,step,h,x,t*h,step,h);
+  }
+  if(p<.58){
+    ctx.globalCompositeOperation="destination-out";
+    ctx.drawImage(start.edge,0,h-start.edge.height);
+    ctx.globalCompositeOperation="source-over";
   }
   // A single front drives the falling tail and the ink it leaves behind.
   for(let i=0;p>.33 && i<end.columns.length;i++){
@@ -556,6 +578,17 @@ function linePrint(p) {
         ctx.restore();
       }
     }
+  }
+  // Move a continuous colour ramp through both the trails and actual glyph
+  // alpha. Hand the final colour back to the sampled type before it settles.
+  if(!home && p<.86){
+    const offset=(.08-p)*h*2;
+    const ramp=ctx.createLinearGradient(0,offset,0,offset+2*h);
+    inks.forEach((ink,i)=>ramp.addColorStop(i/(inks.length-1),ink));
+    ctx.globalCompositeOperation="source-atop";
+    ctx.globalAlpha=smooth(p/.17)*(1-smooth((p-.68)/.18));
+    ctx.fillStyle=ramp;
+    ctx.fillRect(0,0,w,h);
   }
   ctx.restore();
 }
