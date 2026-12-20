@@ -94,6 +94,13 @@ with sync_playwright() as p:
                     assert abs(gap)<1, (width,gap)
             if path in (nav[1],nav[4]):
                 counters=page.locator(".counter")
+                # No final-value flash, even if the first scroll reveals just a sliver.
+                assert counters.first.evaluate("""el=>getComputedStyle(el.querySelector("i")).opacity==="0" &&
+                    getComputedStyle(el.querySelector("b")).display!=="none" """)
+                counters.first.evaluate("el=>scrollBy(0,el.getBoundingClientRect().top-innerHeight+8)")
+                page.wait_for_selector(".counter.rolling",state="attached",timeout=2000)
+                page.evaluate("scrollTo(0,0)")
+                page.wait_for_selector(".counter.rolling",state="detached",timeout=2000)
                 counters.first.evaluate("el=>el.scrollIntoView({block:'center'})")
                 page.wait_for_function("()=>document.querySelector('.counter i')?.getAnimations().length")
                 assert counters.first.evaluate("el=>el.querySelectorAll('i').length===3")
@@ -120,7 +127,7 @@ with sync_playwright() as p:
             if path in [nav[4],*cases]: check_figures()
             if path=="/about/":
                 assert page.locator("h1").inner_text().upper().split()==["ABOUT","AKSHAT","SINGH"]
-                assert "9.35" in page.locator(".education").inner_text()
+                assert "9.35" in page.locator(".education").text_content()
                 page.wait_for_function("""()=>getComputedStyle(document.querySelector('.bio-art')).maskImage!=='none'""")
                 assert page.locator(".bio h2 span").evaluate("e=>getComputedStyle(e).mixBlendMode==='multiply'")
                 assert page.locator(".bio h2").evaluate("""el=>{
@@ -143,7 +150,7 @@ with sync_playwright() as p:
                 assert page.locator(".wall h1").text_content()=="Recognition"
                 for title in page.locator(".wall h1,.wall strong,.wall h2").all():
                     title.evaluate("el=>el.scrollIntoView({block:'center'})")
-                    title.locator("i").first.wait_for(state="attached")
+                    title.locator(".counter.rolling i").first.wait_for(state="attached",timeout=2000)
                     assert title.evaluate("""el=>[...el.querySelectorAll('.counter')].every(word=>{
                         const r=word.getBoundingClientRect()
                         return r.left>=0 && r.right<=innerWidth &&

@@ -158,7 +158,7 @@ function sampleText(selector) {
     c.fillStyle = style.color;
     c.fillText(line.textContent.toUpperCase(), x, baseline);
   }
-  return {image:c.canvas, runs:runs(c.canvas)};
+  return {image:c.canvas};
 }
 const vocabulary = home
   ? ["DATA", "SCIENCE", "MODELS", "EVIDENCE", "SIGNALS", "SYSTEMS", "DECISIONS"]
@@ -167,8 +167,9 @@ const vocabulary = home
 function prepareWords() {
   const start=sampleText(home ? ".origin span" : ".scene h1");
   const end=sampleText(home ? ".intro h2" : ".assembly");
+  start.runs=runs(start.image);
   end.columns=inkColumns(end.image);
-  flow=start.runs.length && end.runs.length ? {start,end} : null;
+  flow=start.runs.length && end.columns.length ? {start,end} : null;
   track.classList.toggle("weather",!!flow);
 }
 const inks = ["#eae5d9", "#ffce99", "#ff9d57", "#ff7139", "#ff4829", "#fc3924"];
@@ -364,7 +365,6 @@ let pixelRatio;
 function setup() {
   document.body.classList.toggle("active", !reduced.matches);
   fallbackRail?.style.removeProperty("transform");
-  lastProgress = undefined;
   if (ctx && ready && !reduced.matches) {
     const ratio = Math.min(devicePixelRatio, 2);
     const width = canvas.clientWidth, height = canvas.clientHeight;
@@ -374,6 +374,7 @@ function setup() {
     if (width !== w || height !== h || ratio !== pixelRatio) {
       w = width;
       h = height;
+      lastProgress = undefined;
       pixelRatio = ratio;
       canvas.width = w * ratio;
       canvas.height = h * ratio;
@@ -386,6 +387,7 @@ function setup() {
       return;
     }
   } else if (words) {
+    lastProgress = undefined;
     track.classList.remove("weather");
     flow = null;
     w = h = 0;
@@ -483,7 +485,7 @@ function linePrint(p) {
   ctx.save();
   ctx.font="bold 11px monospace";
   // The outgoing ink keeps moving below the sheet. Nothing turns upward.
-  for(let i=0;i<a.length;i++){
+  for(let i=0;p<.58 && i<a.length;i++){
     const s=a[i], r=randomInk(s.x), q=randomInk(i+700);
     const t=clamp((p-r*.17)/.41);
     if(!t || t===1)continue;
@@ -518,12 +520,12 @@ function linePrint(p) {
   ctx.setLineDash([]);
   ctx.globalAlpha=1;
   // Release each source slice downwards, preserving counters and edges.
-  for(let x=0;x<w;x+=step){
+  for(let x=0;p<.48 && x<w;x+=step){
     const t=smooth((p-.17*randomInk(x))/.31);
     if(t<1)ctx.drawImage(start.image,x,0,step,h,x,t*h,step,h);
   }
   // A single front drives the falling tail and the ink it leaves behind.
-  for(let i=0;i<end.columns.length;i++){
+  for(let i=0;p>.33 && i<end.columns.length;i++){
     const {x,width,top,bottom,anchor}=end.columns[i];
     const r=randomInk(x), q=randomInk(i+700);
     // Drop the complete ink slice. Its baseline decelerates into the
@@ -634,7 +636,7 @@ function linePrint(p) {
   addEventListener("resize",resizeField);
   function paintStreams(now){
     raf=0;
-    if(!frames.size || reduced.matches || menu.open)return;
+    if(!frames.size || reduced.matches || menu.open || document.documentElement.hasAttribute("data-turn"))return;
     const offset=scrollY;
     const count=compact.matches?8:15;
     for(let i=0;i<count;i++){
@@ -701,50 +703,11 @@ function linePrint(p) {
       if(!reduced.matches)visible.observe(frame);
     }
   }
+  new MutationObserver(wake).observe(document.documentElement, {
+    attributes:true, attributeFilter:["data-turn"]
+  });
   menu.addEventListener("toggle",wake);
   compact.addEventListener("change",syncStreams);
   reduced.addEventListener("change",syncStreams);
   syncStreams();
-}
-
-// Keep the final text in the document. Only the extra reel faces are decorative.
-const counters = document.querySelectorAll(".counter");
-if (counters.length && "IntersectionObserver" in window) {
-  const rolls = new IntersectionObserver(entries => {
-    for (const {target, intersectionRatio} of entries) {
-      if (intersectionRatio < .55) continue;
-      rolls.unobserve(target);
-      if (reduced.matches) continue;
-      const value = target.textContent;
-      const faces = [...value].map((char, i) => {
-        if (!/[a-z0-9]/i.test(char)) return char;
-        const alphabet = /\d/.test(char) ? "0123456789" : "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-        const end = alphabet.indexOf(char.toUpperCase()) + alphabet.length;
-        const reel = document.createElement("span");
-        reel.className = "drum";
-        reel.style.setProperty("--lag", i * 55 + "ms");
-        if (target.closest(".wall")) {
-          const scale = /i/i.test(char) ? .32 : /[jflt]/i.test(char) ? .55 : .76;
-          reel.style.setProperty("--face-width", scale);
-        }
-        const final = document.createElement("i");
-        final.textContent = char;
-        reel.append(final);
-        // Quarter turns. Adjacent faces share the instant they pass edge-on.
-        for (let step = 0; step < 4; step++) {
-          const face = document.createElement("b");
-          face.setAttribute("aria-hidden", "true");
-          face.dataset.glyph = alphabet[(end - 4 + step) % alphabet.length];
-          face.style.setProperty("--step", step);
-          reel.append(face);
-        }
-        final.addEventListener("animationend", () => {
-          reel.querySelectorAll("b").forEach(face => face.remove());
-        }, {once:true});
-        return reel;
-      });
-      target.replaceChildren(...faces);
-    }
-  }, {threshold: .55});
-  counters.forEach(el => rolls.observe(el));
 }

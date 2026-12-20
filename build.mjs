@@ -1,5 +1,6 @@
 import { rmSync, cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
+const counterHooks = readFileSync("site/counters.js", "utf8");
 const transitionHooks = readFileSync("site/transitions.js", "utf8");
 
 const pages = [
@@ -306,6 +307,7 @@ for (const page of [...pages, ...projects]) {
 <details><summary>Index <i></i></summary><nav aria-label="Page index"><div class="index-art" aria-hidden="true"><div class="photo city"></div><div class="photo blocks"></div><div class="photo hall"></div><div class="photo train"></div></div>${nav}</nav></details>
 <a class="reach" href="/contact/">Contact ${arrow}</a></header>
 <main id="main">${stories[id]}</main>
+${stories[id].includes('class="counter"') ? `<script>${counterHooks}</script>` : ""}
 <footer>
 <div class="turn">${detail ? `<a href="/projects/">← All projects</a>` : `<a href="#top">Back to top ↑</a>`}
 <a href="${next[0]}">${detail ? "Other case study" : "Next"} / ${next[1]} ${arrow}</a></div>
