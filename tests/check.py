@@ -65,6 +65,7 @@ with sync_playwright() as p:
         page = browser.new_page(viewport=dict(width=width,height=height),device_scale_factor=.65)
         page.add_init_script("""addEventListener('pagereveal',e=>{
             window.printReady=e.viewTransition?.finished
+            requestAnimationFrame(()=>window.turn=document.documentElement.dataset.turn)
         })""")
         errors = []
         page.on("pageerror",lambda err: errors.append(f"{page.url} {err}"))
@@ -79,6 +80,10 @@ with sync_playwright() as p:
                 errors.append("Overflow "+path)
             shot(i)
             if path=="/": check_cover()
+            if path==nav[1] and width<=760:
+                assert page.locator("article:last-child").evaluate("""el=>
+                    el.querySelector(".records").getBoundingClientRect().top -
+                    el.querySelector("h2").getBoundingClientRect().bottom < innerWidth*.1""")
             if path in [nav[4],*cases]: check_figures()
             if path=="/about/":
                 assert page.locator("h1").inner_text().upper().split()==["ABOUT","AKSHAT","SINGH"]
@@ -146,6 +151,7 @@ with sync_playwright() as p:
                     if pos==.5 and page.locator("canvas").count():
                         pixels=page.locator("canvas").evaluate("el=>el.toDataURL()")
                         assert len(pixels)>10000
+                        assert pixels==page.locator("canvas").evaluate("el=>{dispatchEvent(new Event('resize'));return el.toDataURL()}")
                         if frame: assert pixels==frame, "Reverse scroll mismatch"
                         frame=pixels
                     if path in ["/about/",cases[0]]:
@@ -178,8 +184,11 @@ with sync_playwright() as p:
         page.locator("summary").click()
         page.wait_for_timeout(950)
         shot("index")
+        for link in page.locator("details nav a").all():
+            link.hover()
+            assert page.locator("details nav").evaluate("el=>el.scrollWidth<=el.clientWidth && el.scrollHeight<=el.clientHeight")
         page.keyboard.press("Escape")
-        assert not page.locator("details nav").is_visible()
+        page.locator("details nav").wait_for(state="hidden")
         page.locator("summary").click()
         page.locator("details a").nth(3).click()
         page.wait_for_url(base+nav[3])
@@ -191,9 +200,11 @@ with sync_playwright() as p:
             link.click()
             page.wait_for_url(base+url)
             wait_for_print()
+            assert page.evaluate("window.turn")=="forward"
             page.go_back()
             page.wait_for_url(base+nav[3])
             wait_for_print()
+            assert page.evaluate("window.turn")=="back"
             assert abs(page.evaluate("scrollY")-before)<3, (width,j,before,page.evaluate("scrollY"))
         page.emulate_media(reduced_motion="reduce")
         for path in (nav[0],nav[2]):

@@ -28,15 +28,40 @@ details nav {
   background: var(--ink);
   color: var(--paper);
   isolation: isolate;
-  overflow: auto;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
 }
 .index-art {
-  left: auto;
+  position: absolute;
+  inset: 0 0 0 auto;
+  overflow: clip;
+  container-type: size;
   width: 48%;
   z-index: -1;
   background-color: var(--red);
-  background-blend-mode: multiply;
   mask-image: linear-gradient(95deg, transparent, black 35%);
+}
+.index-art .photo {
+  background-size: 202cqmax auto;
+  mix-blend-mode: multiply;
+  opacity: 0;
+  transform: scale(1.09) rotate(-2deg);
+}
+.index-art .photo.selected,
+.index-art:not(:has(.selected)) .photo:first-child {
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .index-art .photo {
+    transition: opacity .28s ease-out, transform .57s cubic-bezier(.2,.74,.2,1);
+  }
+  details nav a {
+    transition: padding-left .32s ease-out, color .2s ease-out;
+  }
+  nav a svg, summary i {
+    transition: transform .26s ease-out;
+  }
 }
 details nav a {
   width: 53%;
@@ -45,7 +70,6 @@ details nav a {
   height: 13%;
   min-height: 54px;
   padding: 0;
-  transition: padding-left 0.25s;
 }
 details nav a:is(:hover, :focus-visible) {
   padding-left: 3vw;
@@ -311,10 +335,10 @@ article h3 {
   transform: rotate(2deg);
   margin: auto 0;
 }
-.towers .scene {
+html[data-print="towers"] :is(.towers .scene, .towers-print) {
   view-transition-name: print-towers;
 }
-.cryptix .scene {
+html[data-print="cryptix"] :is(.cryptix .scene, .cryptix-print) {
   view-transition-name: print-cryptix;
 }
 ::view-transition-group(print-cryptix),
@@ -535,7 +559,6 @@ footer [aria-current] {
   .index-art {
     width: 100%;
     opacity: 0.45;
-    background-size: 202% 202%;
   }
   .folio {
     white-space: nowrap;
@@ -911,12 +934,24 @@ footer [aria-current] {
   .about .records dd:before {
     font-size: 12vw;
   }
+  .about article:last-child {
+    display: grid;
+    grid-template-columns: 62% 1fr;
+    gap: 0;
+  }
   .about article:last-child:before {
-    inset: 0 0 auto 62%;
-    height: 48vw;
+    position: relative;
+    inset: auto;
+    grid-area: 1 / 2 / 3 / 3;
+    margin: -12vw calc(-1 * var(--edge)) 0 0;
+    background-position: center 42%;
   }
   .about article:last-child h2 {
-    margin-bottom: 35vw;
+    margin-block: 4vw 5vw;
+  }
+  .about article:last-child .records,
+  .about article:last-child .sources {
+    margin-top: 0;
   }
   .about article:last-child dt {
     max-width: none;
@@ -1207,21 +1242,17 @@ article .metrics small {
   gap: 0.7em;
 }
 .poster .photo,
-.index-art,
 .study .photo {
   container-type: size;
   background-image: none;
 }
-:is(.poster .photo, .index-art, .study .photo):before {
+:is(.poster .photo, .study .photo):before {
   content: "";
   position: absolute;
   inset: 0;
   background: url(/assets/city.png);
   background-size: 202cqmax auto;
   background-position: inherit;
-}
-.index-art:before {
-  mix-blend-mode: multiply;
 }
 .poster .city,
 .study .city {
@@ -1308,6 +1339,14 @@ article .metrics small {
 }
 
 /* The canvas owns every visible fleck in both words while motion is active. */
+.cover.active .track:not(.weather) .origin,
+.apollo.active .track:not(.weather) h1 {
+  opacity: clamp(0, 3 - 5 * var(--p), 1);
+}
+.cover.active .track:not(.weather) .intro,
+.apollo.active .track:not(.weather) .assembly {
+  opacity: clamp(0, 5 * var(--p) - 2, 1);
+}
 .weather :is(.origin, .intro h2, .assembly, h1) {
   opacity: 0;
 }

@@ -968,14 +968,15 @@ figure {
       opacity: 1;
     }
   }
-  html:has(.apollo, .cryptix)::view-transition-new(root) {
-    animation-name: shutter;
+  html[data-turn]::view-transition-new(root) {
+    animation: var(--mask) .48s cubic-bezier(.65,0,.35,1) both;
   }
-  html:has(.towers, .contact)::view-transition-new(root) {
-    animation-name: split;
+  html[data-turn="back"]::view-transition-new(root) {
+    animation: none;
   }
-  html:has(.signal)::view-transition-new(root) {
-    animation-name: swell;
+  html[data-turn="back"]::view-transition-old(root) {
+    z-index: 1;
+    animation: var(--mask) .48s cubic-bezier(.65,0,.35,1) reverse both;
   }
   .end h1 {
     animation: settle 0.85s ease-out;

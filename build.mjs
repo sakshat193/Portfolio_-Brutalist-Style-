@@ -79,7 +79,7 @@ const honors = [
 const posters = projects
   .map(
     ([path, title, key, caption], i) => `
-  <a class="poster ${key}-print" href="${path}" style="view-transition-name:print-${key}">
+  <a class="poster ${key}-print" href="${path}">
     <div class="photo ${i ? "blocks" : "city"}"></div>
     <small>0${i + 1} / ${caption}</small><strong>${title}</strong>
     <span>View case study ${arrow}</span>
@@ -160,7 +160,7 @@ const stories = {
       records([
         [
           "Student Placement Committee",
-          "Student Coordinator · 2026–27<br>Campus recruitment and student coordination.",
+          "Student Coordinator · 2026&#8288;–&#8288;27<br>Campus recruitment and student coordination.",
         ],
         [
           "DJS Nova",
@@ -287,6 +287,7 @@ for (const page of [...pages, ...projects]) {
 <title>${title} — Akshat Singh</title>
 <link rel="preload" href="/assets/anton.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/pages.css">
+<script src="/transitions.js" data-routes='${JSON.stringify([...pages,...projects].map(([path,,key])=>[path,key]))}'></script>
 <script src="/gsap.min.js" defer></script>
 <script src="/lenis.min.js" defer></script>
 <script src="/motion.js" defer></script></head>
@@ -295,7 +296,7 @@ for (const page of [...pages, ...projects]) {
 <header><a class="brand" href="/" aria-label="Akshat Singh, home">${mark}<span>Akshat Singh</span></a>
 <span class="location">Mumbai, IN <time></time></span>
 <span class="folio">${number(i)} / 07</span>
-<details><summary>Index <i></i></summary><nav aria-label="Page index"><div class="index-art photo city"></div>${nav}</nav></details>
+<details><summary>Index <i></i></summary><nav aria-label="Page index"><div class="index-art" aria-hidden="true"><div class="photo city"></div><div class="photo blocks"></div><div class="photo hall"></div><div class="photo train"></div></div>${nav}</nav></details>
 <a class="reach" href="/contact/">Contact ${arrow}</a></header>
 <main id="main">${stories[id]}</main>
 <footer>

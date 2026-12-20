@@ -1,10 +1,10 @@
 const menu = document.querySelector("details");
 document.addEventListener("click", (e) => {
-  if (!menu.contains(e.target)) menu.open = false;
+  if (!menu.contains(e.target)) closeIndex();
 });
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && menu.open) {
-    menu.open = false;
+    closeIndex();
     menu.querySelector("summary").focus({ preventScroll: true });
   }
 });
@@ -27,24 +27,40 @@ const fallbackRail = CSS.supports("animation-timeline: view()")
   ? null
   : document.querySelector(".procession");
 const home = document.body.classList.contains("cover");
+const words = home || document.body.classList.contains("apollo");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const index = menu.querySelector("nav");
 const art = index.querySelector(".index-art");
 const contents = document.querySelectorAll("main,footer");
 let opening;
+function closeIndex() {
+  if (!menu.open) return;
+  if (!opening || reduced.matches || !opening.time()) menu.open = false;
+  else opening.timeScale(1.8).reverse();
+}
+menu.querySelector("summary").addEventListener("click", (event) => {
+  if (!menu.open) return;
+  event.preventDefault();
+  if (opening?.reversed()) opening.timeScale(1).play();
+  else closeIndex();
+});
 menu.addEventListener("toggle", () => {
   contents.forEach((el) => (el.inert = menu.open));
-  opening?.kill();
+  opening?.revert();
+  opening = null;
+  if (menu.open) {
+    index.scrollTop = 0;
+    selectPlate(index.querySelector("[aria-current]"));
+  }
   if (!menu.open || reduced.matches || !window.gsap) return;
   opening = gsap
-    .timeline({ defaults: { ease: "power3.out" } })
+    .timeline({ onReverseComplete: () => { menu.open = false; }, defaults: { ease: "power3.out" } })
     .fromTo(
       index,
       { clipPath: "polygon(0 0,0 0,0 100%,0 100%)" },
       {
         clipPath: "polygon(0 0,135% 0,100% 100%,0 100%)",
         duration: 0.56,
-        clearProps: "clipPath",
       },
     )
     .fromTo(
@@ -55,30 +71,18 @@ menu.addEventListener("toggle", () => {
         opacity: 1,
         duration: 0.46,
         stagger: 0.045,
-        clearProps: "transform,opacity",
       },
       0.1,
     );
 });
-index.querySelectorAll("a").forEach((link, i) => {
-  const show = () => {
-    const positions = [
-      "100% 100%",
-      "0 100%",
-      "100% 0",
-      "0 0",
-      "100% 100%",
-      "0 100%",
-      "100% 0",
-    ];
-    art.style.backgroundPosition = positions[i];
-    if (!reduced.matches && window.gsap)
-      gsap.fromTo(
-        art,
-        { scale: 1.14, rotation: -3 },
-        { scale: 1, rotation: 0, duration: 0.55, overwrite: true },
-      );
-  };
+const links = [...index.querySelectorAll("a")];
+function selectPlate(link) {
+  const plates = [...art.children];
+  const selected = links.indexOf(link) % plates.length;
+  plates.forEach((plate, i) => plate.classList.toggle("selected", i === selected));
+}
+links.forEach((link) => {
+  const show = () => selectPlate(link);
   link.addEventListener("pointerenter", show);
   link.addEventListener("focus", show);
 });
@@ -190,19 +194,20 @@ function prepareWords() {
       });
       // Rasterize each colour once, keeping text layout out of the scroll loop.
       const fontSize = Math.max(11, Math.round(w * 0.008));
-      const labels = inks.map((color) =>
-        vocabulary.map((word) => {
-          const sprite = document.createElement("canvas");
-          sprite.width = Math.ceil(fontSize * 0.62 * word.length);
-          sprite.height = fontSize + 4;
-          const c = sprite.getContext("2d");
-          c.font = "bold " + fontSize + "px monospace";
-          c.fillStyle = color;
-          c.fillText(word, 0, fontSize);
-          return sprite;
-        }),
-      );
-      flow = { start, end, particles, labels };
+      const labels = document.createElement("canvas");
+      const row = fontSize + 4;
+      const widths = vocabulary.map(word => Math.ceil(fontSize * 0.62 * word.length));
+      labels.width = Math.max(...widths);
+      labels.height = row * vocabulary.length * inks.length;
+      const c = labels.getContext("2d");
+      c.font = "bold " + fontSize + "px monospace";
+      inks.forEach((color, shade) => {
+        c.fillStyle = color;
+        vocabulary.forEach((word, j) =>
+          c.fillText(word, 0, (shade * vocabulary.length + j) * row + fontSize),
+        );
+      });
+      flow = { start, end, particles, labels, widths, row };
     }
   }
   track.classList.toggle("weather", !!flow);
@@ -242,14 +247,14 @@ function curl(p) {
       (inks.length - 1) * clamp(t + 0.12 * spin * swell),
     );
     if (i % 13 === 0 && swell > 0.48) {
-      const label = flow.labels[shade][i % vocabulary.length];
-      const width = Math.ceil(label.width * smooth((swell - 0.48) * 2));
+      const j = i % vocabulary.length;
+      const width = Math.ceil(flow.widths[j] * smooth((swell - 0.48) * 2));
       ctx.drawImage(
-        label,
+        flow.labels, 0, (shade * vocabulary.length + j) * flow.row, flow.widths[j], flow.row,
         Math.round(x - width / 2),
-        Math.round(y - label.height / 2),
+        Math.round(y - flow.row / 2),
         width,
-        label.height,
+        flow.row,
       );
     } else {
       ctx.fillStyle = inks[shade];
@@ -411,7 +416,7 @@ function draw() {
   lastProgress = p;
   track.style.setProperty("--p", p);
   if (home) canvas.toggleAttribute("data-settled", p >= 0.7375);
-  if (ctx) {
+  if (ctx && w && h) {
     ctx.clearRect(0, 0, w, h);
     if (document.body.classList.contains("signal")) bleed(p);
     else if (home) curl(clamp(p * 1.32));
@@ -431,29 +436,58 @@ function requestDraw() {
     requestAnimationFrame(draw);
   }
 }
+let ready = false;
+let pixelRatio;
 function setup() {
   document.body.classList.toggle("active", !reduced.matches);
   fallbackRail?.style.removeProperty("transform");
   lastProgress = undefined;
-  if (ctx) {
+  if (ctx && ready && !reduced.matches) {
     const ratio = Math.min(devicePixelRatio, 2);
-    w = canvas.clientWidth;
-    h = canvas.clientHeight;
-    canvas.width = w * ratio;
-    canvas.height = h * ratio;
-    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    ctx.imageSmoothingEnabled = false;
-    if (home || document.body.classList.contains("apollo")) prepareWords();
-    else if (!reduced.matches && w && h) prepareSignal();
+    const width = canvas.clientWidth, height = canvas.clientHeight;
+    if (!width || !height) return;
+    // Mobile browser chrome can resize the viewport without resizing the
+    // sticky scene. Assigning either canvas dimension erases the current frame.
+    if (width !== w || height !== h || ratio !== pixelRatio) {
+      w = width;
+      h = height;
+      pixelRatio = ratio;
+      canvas.width = w * ratio;
+      canvas.height = h * ratio;
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx.imageSmoothingEnabled = false;
+      if (words) prepareWords();
+      else prepareSignal();
+      // Repopulate the backing store before the browser can present it.
+      draw();
+      return;
+    }
+  } else if (words) {
+    track.classList.remove("weather");
+    flow = null;
+    w = h = 0;
   }
   requestDraw();
 }
 if (track) {
-  document.fonts.ready.then(setup);
+  // Reserve the full scroll distance even during a cold font download.
+  setup();
+  document.fonts.ready.then(() => {
+    ready = true;
+    setup();
+  });
   addEventListener("scroll", requestDraw, { passive: true });
-  addEventListener("resize", setup);
-  addEventListener("pageshow", requestDraw);
-  new ResizeObserver(requestDraw).observe(track);
+  addEventListener("resize", requestDraw);
+  addEventListener("pageshow", setup);
+  const layout = new ResizeObserver(setup);
+  layout.observe(track);
+  if (canvas) {
+    layout.observe(canvas);
+    canvas.addEventListener("contextrestored", () => {
+      pixelRatio = undefined;
+      setup();
+    });
+  }
   reduced.addEventListener("change", setup);
 }
 
