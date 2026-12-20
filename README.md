@@ -14,6 +14,16 @@ python -m http.server 4173 --bind 127.0.0.1 --directory dist
 
 Open http://127.0.0.1:4173/ and rebuild after editing. Serve only `dist` at the web root. The build copies assets and overwrites generated pages. Use a fresh output directory for release builds.
 
+## Deployment
+
+The `main` branch runs the browser checks and deploys the `dist` output to Vercel. Configure these repository Actions secrets after linking the Vercel project:
+
+- `VERCEL_TOKEN` — a Vercel access token
+- `VERCEL_ORG_ID` — the Vercel account or team ID
+- `VERCEL_PROJECT_ID` — the Vercel project ID
+
+The workflow can also be started manually from the GitHub Actions tab.
+
 ## Source
 
 - `build.mjs` holds the routes, shared markup and chapter copy.

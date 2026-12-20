@@ -6,3 +6,7 @@
 !/tests/
 !/package.json
 !/package-lock.json
+!/.github/
+!/.github/workflows/
+!/.github/workflows/deploy-vercel.yml
+!/vercel.json
