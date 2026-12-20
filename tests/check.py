@@ -79,7 +79,19 @@ with sync_playwright() as p:
             if page.evaluate("document.documentElement.scrollWidth>innerWidth"):
                 errors.append("Overflow "+path)
             shot(i)
-            if path=="/": check_cover()
+            if path=="/":
+                check_cover()
+                page.evaluate("scrollTo(0,0)")
+                feed=page.locator(".front .telemetry")
+                feed.wait_for(state="visible")
+                assert feed.evaluate("""(feed,count)=>{
+                    const animations=feed.getAnimations({subtree:true})
+                    const art=document.querySelector('.front .print')
+                    return animations.length===count &&
+                        getComputedStyle(feed).position==='fixed' &&
+                        +getComputedStyle(feed.parentElement).zIndex < +getComputedStyle(art).zIndex &&
+                        [...feed.children].every(e=>getComputedStyle(e).maskImage==='none')
+                }""",8 if width<=760 else 15)
             if path==nav[1] and width<=760:
                 assert page.locator("article:last-child").evaluate("""el=>
                     el.querySelector(".records").getBoundingClientRect().top -

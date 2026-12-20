@@ -556,63 +556,55 @@ function linePrint(p) {
       article.append(layer);
     }
   }
-  // One viewport clock. Only the occlusion map responds to scrolling.
+  // Each sheet clips the same viewport-aligned stream behind its ink.
+  // Sync newly visible sheets to document time, independent of scroll speed.
   const feed=document.createElement("div");
   feed.className="telemetry";
-  feed.setAttribute("aria-hidden","true");
-  const lanes=[];
-  for(let i=0;i<10;i++){
+  for(let i=0;i<15;i++){
     const lane=document.createElement("div");
+    lane.style.left=((i+.5)/15*100)+"%";
     const trail=document.createElement("div");
-    const x=.04+i*.101;
-    lane.style.left=x*100+"%";
-    const word=i%2===1?labels.shift():null;
+    const word=i%2===0?labels.shift():null;
     if(word){
       const label=document.createElement("span");
       label.textContent=word;
       trail.append(label);
     }
-    trail.style.cssText="height:"+(15+randomInk(i+3)*33)+"svh;animation-duration:"+(9+randomInk(i+2)*12)+"s;animation-delay:-"+(randomInk(i+1)*19)+"s";
+    trail.style.cssText="height:"+(15+randomInk(i+3)*33)+"svh;animation-duration:"+
+      (9+randomInk(i+2)*12)+"s;animation-delay:-"+(randomInk(i+1)*19)+"s";
     lane.append(trail);
     feed.append(lane);
-    lanes.push({lane,x,half:word?10:3});
   }
-  document.body.append(feed);
-  const guards=[...document.querySelectorAll(
-    "main :is(h1,h2,h3,p,small,strong,dt,dd,a,figure,.name,.award-copy,.assembly,.intro,.origin,.cue,.stamp,.study,.question,.sheet>div,.sync,.panels b,.junior,.bio-copy,.sources,.education>div:last-child),.overprint b,.folio-strip,footer"
-  )];
-  let pending=false;
-  function maskInk(){
-    pending=false;
-    if(reduced.matches)return;
-    const area=feed.getBoundingClientRect();
-    const boxes=guards.map(el=>el.getBoundingClientRect()).filter(b=>b.width && b.height && b.bottom>area.top-60 && b.top<area.bottom+60);
-    for(const {lane,x,half} of lanes){
-      const at=x*area.width, pad=half+9;
-      const cuts=boxes.filter(b=>b.left-pad<at && at<b.right+pad)
-        .map(b=>[Math.floor(b.top-area.top)-10,Math.ceil(b.bottom-area.top)+10])
-        .sort((a,b)=>a[0]-b[0]);
-      const merged=[];
-      for(const cut of cuts){
-        const last=merged.at(-1);
-        if(last && cut[0]<last[1]+72)last[1]=Math.max(last[1],cut[1]);
-        else merged.push(cut);
+  const visible=new IntersectionObserver(entries=>{
+    for(const {target,isIntersecting} of entries){
+      if(!isIntersecting || reduced.matches){
+        target.replaceChildren();
+        continue;
       }
-      const stops=merged.map(([a,b])=>"black "+(a-34)+"px, transparent "+a+"px, transparent "+b+"px, black "+(b+34)+"px");
-      lane.style.maskImage=stops.length?"linear-gradient(to bottom,"+stops.join(",")+")":"none";
+      const layer=feed.cloneNode(true);
+      target.replaceChildren(layer);
+      for(const animation of layer.getAnimations({subtree:true})){
+        animation.startTime=0;
+      }
     }
-    feed.style.visibility="visible";
+  },{rootMargin:"200px 0px"});
+  const sheets=document.querySelectorAll(
+    "main>section:not(.track,.wall),.scene,main>article,.wall li"
+  );
+  const windows=[...sheets].map(sheet=>{
+    const frame=document.createElement("div");
+    frame.className="stream-window";
+    frame.setAttribute("aria-hidden","true");
+    sheet.prepend(frame);
+    return frame;
+  });
+  function syncStreams(){
+    visible.disconnect();
+    for(const frame of windows){
+      if(reduced.matches)frame.replaceChildren();
+      else visible.observe(frame);
+    }
   }
-  function refreshInk(){
-    if(!pending){pending=true;requestAnimationFrame(maskInk)}
-  }
-  addEventListener("scroll",refreshInk,{passive:true});
-  addEventListener("resize",refreshInk);
-  addEventListener("pageshow",refreshInk);
-  reduced.addEventListener("change",refreshInk);
-  const observer=new ResizeObserver(refreshInk);
-  observer.observe(document.body);
-  observer.observe(feed);
-  document.fonts.ready.then(refreshInk);
-  refreshInk();
+  reduced.addEventListener("change",syncStreams);
+  syncStreams();
 }

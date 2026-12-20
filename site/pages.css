@@ -1482,10 +1482,10 @@ article .metrics small {
 .cover .scene canvas {mask-image:linear-gradient(black 90%,transparent 100%)}
 .telemetry {
  position:fixed;inset:var(--bar) 0 0;overflow:clip;pointer-events:none;
- z-index:4;visibility:hidden;opacity:.21;color:#f54829;
+ opacity:.21;color:#f54829;
 }
 .telemetry>div {position:absolute;top:0;bottom:0;width:22px;translate:-50% 0}
-.telemetry>div>div {position:absolute;left:50%;width:2px;background:linear-gradient(transparent,currentColor);animation:feed-fall linear infinite}
+.telemetry>div>div {position:absolute;left:50%;width:2px;background:currentColor;animation:feed-fall linear infinite}
 .telemetry>div:nth-child(3n)>div {width:4px}
 .telemetry span {position:absolute;top:calc(100% + 6px);left:50%;translate:-50% 0;white-space:nowrap;writing-mode:vertical-rl;font:14px/1 Anton;letter-spacing:.08em}
 .telemetry>div:nth-child(4n) span {rotate:180deg}
@@ -1493,13 +1493,24 @@ article .metrics small {
  from {transform:translate3d(0,calc(-100% - 180px),0)}
  to {transform:translate3d(0,105svh,0)}
 }
-body:has(details[open]) .telemetry {display:none}
+body:has(details[open]) .telemetry {visibility:hidden}
 @media(prefers-reduced-motion:reduce){.telemetry{display:none}}
-@media(max-width:760px){.telemetry>div:nth-child(odd){display:none}}
+@media(max-width:760px){.telemetry>div:nth-child(even){display:none}}
 .wall {position:relative}
 @media(min-width:761px) and (max-aspect-ratio:13/10){.front .print:before {right:12%}}
-.cover :is(.front,.scene,.feature,.highlights,footer) {isolation:isolate}
-.cover :is(.feature,.highlights,footer) {position:relative}
+main>section:not(.track,.wall),main>article,.wall li {
+  position:relative;
+  isolation:isolate;
+}
+.stream-window {
+  position:absolute;
+  inset:0;
+  clip-path:inset(0);
+  pointer-events:none;
+  z-index:-3;
+}
+.front .print,.end .print {mix-blend-mode:normal}
+
 .ink-window {
   position:absolute; inset:0; pointer-events:none; z-index:-1;
   clip-path:inset(0); overflow:clip;
@@ -1515,7 +1526,7 @@ body:has(details[open]) .telemetry {display:none}
 .ink-window {container-type:size}
 .overprint {position:absolute;inset:var(--tear) auto var(--tear) 12%;width:12%;display:grid;place-items:center}
 .overprint b {writing-mode:vertical-rl;rotate:180deg;white-space:nowrap;
-  font:normal min(10cqw,12cqh)/1 Anton;color:#f1371e;opacity:.19;mask-image:url(/assets/press.svg)}
+  font:normal min(10cqw,12cqh)/1 Anton;color:color-mix(in srgb,#f1371e 19%,var(--paper))}
 @media(max-width:899px){.overprint{display:none}}
 :is(.highlights,.other) a:nth-of-type(odd) small {rotate:-7deg}
 :is(.highlights,.other) a:nth-of-type(even) small {rotate:6deg}
@@ -1556,3 +1567,4 @@ body:has(details[open]) .telemetry {display:none}
  background:url(/assets/city.png) left bottom/202cqmax auto;
 }
 .towers .scene .panels {background-image:none}
+.apollo article:last-child .overprint b {color:color-mix(in srgb,#f1371e 19%,var(--ink))}
