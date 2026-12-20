@@ -100,6 +100,8 @@ with sync_playwright() as p:
             if path=="/about/":
                 assert page.locator("h1").inner_text().upper().split()==["ABOUT","AKSHAT","SINGH"]
                 assert "9.35" in page.locator(".education").inner_text()
+                page.wait_for_function("""()=>getComputedStyle(document.querySelector('.bio-art')).maskImage!=='none'""")
+                assert page.locator(".bio h2 span").evaluate("e=>getComputedStyle(e).mixBlendMode==='multiply'")
                 assert page.locator(".bio h2").evaluate("""el=>{
                     const [prediction,action]=[...el.children].map(line=>line.getBoundingClientRect())
                     return getComputedStyle(el.children[0]).display==="block" &&
@@ -117,9 +119,10 @@ with sync_playwright() as p:
                 assert page.locator("article").count()==2
             if path=="/recognition/":
                 assert page.locator(".wall li").count()==4
-                assert page.locator('.wall a[href^="mailto:"]').count()==3
-                assert page.locator('.wall a[href^="https://drive.google.com/"]').count()==1
-                assert "1DTp1gLp9HM6II0sioCB-mGu2Rq33gLvQ" in page.locator(".wall li").nth(2).locator("a").get_attribute("href")
+                assert page.locator('.wall a[href^="mailto:"]').count()==1
+                for event,code in [("IndiaNext","dYxXpEXb"),("DevHacks","dtMkhWdR"),("IIT (BHU)","dNB4sRME")]:
+                    proof=page.locator(".wall li").filter(has_text=event).get_by_role("link",name="View LinkedIn post")
+                    assert proof.get_attribute("href")=="https://lnkd.in/p/"+code
             if path==cases[0]:
                 assert page.locator(".sheet").evaluate("""el=>{
                     const scene=el.parentElement.getBoundingClientRect()
@@ -193,7 +196,12 @@ with sync_playwright() as p:
             assert abs(x[0]-x[4])<2 and abs(x[1]-x[3])<2, frames
         page.evaluate("scrollTo(0,document.body.scrollHeight)")
         shot("footer")
-        page.locator("summary").click()
+        assert page.evaluate("""()=>{
+            document.querySelector("summary").click()
+            const nav=document.querySelector("details nav")
+            return getComputedStyle(nav).clipPath.startsWith("polygon") &&
+                getComputedStyle(nav.querySelector("a")).opacity==="0"
+        }"""), "Index was visible before the opening frame"
         page.wait_for_timeout(1200)
         shot("index")
         for link in page.locator("details nav a").all():

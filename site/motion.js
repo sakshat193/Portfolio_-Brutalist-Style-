@@ -33,49 +33,48 @@ const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const index = menu.querySelector("nav");
 const art = index.querySelector(".index-art");
 const contents = document.querySelectorAll("main,footer");
-let opening;
-function closeIndex() {
-  if (!menu.open) return;
-  if (!opening || reduced.matches || !opening.time()) menu.open = false;
-  else opening.timeScale(1.45).reverse();
+// Start on the summary click, before the browser can paint an unmasked nav.
+const summary=menu.querySelector("summary");
+let reveal=[];
+function finishIndex(){
+  menu.open=false;
+  for(const effect of reveal)effect.cancel();
+  reveal=[];
+  contents.forEach(el=>el.inert=false);
 }
-menu.querySelector("summary").addEventListener("click", (event) => {
-  if (!menu.open) return;
+function closeIndex(){
+  if(!menu.open)return;
+  if(reduced.matches || !reveal[0]?.currentTime)return finishIndex();
+  for(const effect of reveal)effect.updatePlaybackRate(-1.45);
+  for(const effect of reveal)if(effect.playState==="finished")effect.play();
+}
+summary.addEventListener("click", event=>{
   event.preventDefault();
-  if (opening?.reversed()) opening.timeScale(1).play();
-  else closeIndex();
-});
-menu.addEventListener("toggle", () => {
-  contents.forEach((el) => (el.inert = menu.open));
-  opening?.revert();
-  opening = null;
-  if (menu.open) {
-    index.scrollTop = 0;
-    selectPlate(index.querySelector("[aria-current]"));
+  if(menu.open){
+    if(reveal[0]?.playbackRate<0){
+      for(const effect of reveal){effect.updatePlaybackRate(1);effect.play()}
+    }else closeIndex();
+    return;
   }
-  if (!menu.open || reduced.matches || !window.gsap) return;
-  opening = gsap
-    .timeline({ onReverseComplete: () => { menu.open = false; }, defaults: { ease: "power2.inOut" } })
-    .fromTo(
-      index,
-      { clipPath: "polygon(0 0,0 0,0 100%,0 100%)" },
-      {
-        clipPath: "polygon(0 0,135% 0,100% 100%,0 100%)",
-        duration: 0.86,
-      },
-    )
-    .fromTo(
-      index.querySelectorAll("a"),
-      { xPercent: -6, opacity: 0 },
-      {
-        xPercent: 0,
-        opacity: 1,
-        duration: 0.64,
-        stagger: 0.052,
-      },
-      0.1,
-    );
+  selectPlate(index.querySelector("[aria-current]"));
+  menu.open=true;
+  contents.forEach(el=>el.inert=true);
+  index.scrollTop=0;
+  if(reduced.matches)return;
+  const easing="cubic-bezier(.52,0,.22,1)";
+  const wipe=index.animate([
+    {clipPath:"polygon(0 0,0 0,0 100%,0 100%)"},
+    {clipPath:"polygon(0 0,135% 0,100% 100%,0 100%)"}
+  ],{duration:1040,easing,fill:"both"});
+  reveal=[wipe,...links.map((link,i)=>link.animate([
+    {transform:"translateX(-6%)",opacity:0},
+    {transform:"translateX(0)",opacity:1}
+  ],{duration:640,delay:80+i*50,easing,fill:"both"}))];
+  wipe.onfinish=()=>{
+    if(wipe.playbackRate<0 && reveal[0]===wipe)finishIndex();
+  };
 });
+reduced.addEventListener("change",finishIndex);
 const links = [...index.querySelectorAll("a")];
 function selectPlate(link) {
   const plates = [...art.children];
@@ -95,10 +94,30 @@ links.forEach((link) => {
   link.addEventListener("pointerenter", show);
   link.addEventListener("focus", show);
 });
-addEventListener("pagehide", () => {
-  menu.open = false;
-  contents.forEach((el) => (el.inert = false));
-});
+addEventListener("pagehide",finishIndex);
+// Keep the photograph outside the two title strips. The paper and
+// moving ink beneath remain continuous through the reverse type.
+const building=document.querySelector(".bio-art");
+if(building){
+  const strips=[...document.querySelectorAll(".bio-title small,.bio h2 b,.bio h2 span")];
+  const cutPaper=()=>{
+    const w=building.offsetWidth, h=building.offsetHeight;
+    const shapes=strips.map(el=>{
+      const x=el.offsetLeft-building.offsetLeft, y=el.offsetTop-building.offsetTop;
+      const width=el.offsetWidth, height=el.offsetHeight;
+      const rotation=getComputedStyle(el).transform;
+      const matrix=new DOMMatrix(rotation==="none"?undefined:rotation);
+      const angle=Math.atan2(matrix.b,matrix.a)*180/Math.PI;
+      return `<rect x="${x}" y="${y}" width="${width}" height="${height}" transform="rotate(${angle} ${x+width/2} ${y+height/2})"/>`;
+    }).join("");
+    const mask=`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><mask id="m"><rect width="100%" height="100%" fill="white"/>${shapes}</mask><rect width="100%" height="100%" mask="url(#m)"/></svg>`;
+    building.style.maskImage='url("data:image/svg+xml,'+encodeURIComponent(mask)+'")';
+    building.style.maskSize="100% 100%";
+  };
+  const observer=new ResizeObserver(cutPaper);
+  for(const el of [building,...strips])observer.observe(el);
+  document.fonts.ready.then(cutPaper);
+}
 const clamp = (x) => Math.min(1, Math.max(0, x));
 const smooth = (t) => clamp(t) ** 2 * (3 - 2 * clamp(t));
 let w, h;
@@ -552,6 +571,23 @@ function linePrint(p) {
   rail.textContent=terms[0];
   hero.prepend(rail);
   const labels=terms.slice(1);
+  const prints=[
+    [".front","MUMBAI"],[".highlights","IN BRIEF"],[".bio","BACKGROUND"],
+    [".cover .scene","EVIDENCE"],[".gallery","ARCHIVE"],[".other","MORE"],
+    [".end","CONTACT"],[".signal .scene","STUDY"],[".wall li:first-child","BUILD"],
+    [".wall li:nth-child(3)","LEARNING"]
+  ];
+  for(const [selector,word] of prints){
+    const section=document.querySelector(selector);
+    if(!section)continue;
+    const box=document.createElement("div");
+    box.className="ghost-type";
+    box.setAttribute("aria-hidden","true");
+    const ink=document.createElement("b");
+    ink.textContent=word;
+    box.append(ink);
+    section.prepend(box);
+  }
   if(!document.body.classList.contains("about")){
     for(const article of document.querySelectorAll("main>article")){
       const layer=document.createElement("div");

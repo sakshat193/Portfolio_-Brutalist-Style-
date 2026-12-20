@@ -705,6 +705,7 @@ footer [aria-current] {
   inset: 0 0 0 45%;
   z-index: -1;
   background: var(--red);
+  mask-repeat:no-repeat;
   clip-path: polygon(22% 0, 100% 0, 100% 100%, 0 100%);
 }
 .bio-art .photo {
@@ -714,17 +715,16 @@ footer [aria-current] {
   font-size: min(14vw, 24svh);
   line-height: 1.04;
   margin: 2vw 0;
-  mask-image: url(/assets/press.svg);
 }
 .bio h2 b {
   display: block;
   width: fit-content;
   font-weight: 400;
-  background: var(--paper);
   padding-right: 0.04em;
 }
 .bio h2 span {
-  color: var(--paper);
+  color: white;
+  mix-blend-mode:multiply;
   background: var(--ink);
   display: block;
   width: fit-content;
@@ -854,7 +854,7 @@ footer [aria-current] {
   content: "";
   position: absolute;
   inset: 0 0 0 59%;
-  background: var(--red) url(/assets/block.png) center bottom/cover no-repeat;
+  background: var(--red) url(/assets/block.webp) center bottom/cover no-repeat;
   background-blend-mode: multiply;
   z-index: -1;
   clip-path: polygon(15% 0, 100% 0, 100% 100%, 0 100%);
@@ -893,7 +893,6 @@ footer [aria-current] {
     grid-template-columns: 1fr;
     gap: 1em;
     margin-top: 12vw;
-    background: var(--paper);
     position: relative;
     padding-top: 3vw;
   }
@@ -979,7 +978,6 @@ footer [aria-current] {
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
     :is(
-      .bio-title,
       .bio-copy,
       .education h2,
       .education strong,
@@ -1250,7 +1248,7 @@ article .metrics small {
   content: "";
   position: absolute;
   inset: 0;
-  background: url(/assets/city.png);
+  background: url(/assets/city.webp);
   background-size: 202cqmax auto;
   background-position: inherit;
 }
@@ -1474,7 +1472,7 @@ article .metrics small {
     transform: rotate(-1deg);
   }
 }
-.front .print:after {background-image:url(/assets/bridge.png)}
+.front .print:after {background-image:url(/assets/bridge.webp)}
 .front .print {
   mask-image:linear-gradient(180deg,black 78%,#000b 89%,transparent 99%);
 }
@@ -1562,7 +1560,7 @@ main>section:not(.track,.wall),main>article,.wall li {
 .folio-strip {clip-path:none;padding-block:.55em;max-height:none;font-size:min(1.6vw,2.7svh)} @media(max-width:760px){.folio-strip{font-size:min(2.6vw,2.55svh)}}
 .towers .scene:before {
  content:"";position:absolute;inset:0;z-index:-2;
- background:url(/assets/city.png) left bottom/202cqmax auto;
+ background:url(/assets/city.webp) left bottom/202cqmax auto;
 }
 .towers .scene .panels {background-image:none}
 .apollo article:last-child .overprint b {color:color-mix(in srgb,#f1371e 19%,var(--ink))}
@@ -1572,3 +1570,43 @@ main>section:not(.track,.wall),main>article,.wall li {
  .highlights a {row-gap:5px}
  .highlights a:nth-of-type(n) small {width:max-content;align-self:end;rotate:none}
 }
+
+/* Black ink covers the stream. White knockout type transmits the layer
+   underneath. Screen uses the opposite polarity on the city stencils. */
+:is(.about,.cryptix) .scene .stream-window {z-index:-1}
+.bio h2 span {mask-image:url(/assets/press.svg)}
+.bio-title small {display:inline-block;background:transparent}
+.ghost-type {
+  position:absolute; inset:var(--tear) 2% var(--tear) auto;
+  width:15%; pointer-events:none; z-index:-2;
+  display:grid;place-items:center;container-type:size;
+}
+.ghost-type b {
+  writing-mode:vertical-rl;white-space:nowrap;
+  font:normal min(93cqw, 15cqh)/.98 Anton;
+  letter-spacing:-.035em;
+  color:color-mix(in srgb,var(--red) 14%,var(--paper));
+}
+:is(.highlights,.other,.scene) .ghost-type b {
+  color:color-mix(in srgb,#ff492d 16%,var(--ink));
+}
+.scene .ghost-type {right:2%;width:10%}
+.front .ghost-type {right:38%;width:13%}
+.gallery .ghost-type {height:20vw;top:2vw;right:6%;width:7%}
+.highlights .ghost-type {right:8%;width:10%}
+:is(.highlights,.gallery,.bio,.front) .ghost-type b {rotate:180deg}
+.bio .ghost-type {right:2%;z-index:0;width:14%}
+.bio .ghost-type b {color:#e68d76;opacity:.45}
+.end .ghost-type {right:41%;width:12%}
+.wall li .ghost-type {right:43%;width:9%}
+.wall li:nth-child(even) .ghost-type {right:auto;left:43%}
+.wall li:nth-child(odd) .ghost-type b {color:#40201b}
+@media(max-width:760px),(max-aspect-ratio:4/5){
+  .front .ghost-type {inset:37% auto 25% 3%;width:18%}
+  .end .ghost-type {right:2%;top:5%;bottom:56%;width:14%}
+  .highlights .ghost-type {right:2%}
+  .bio .ghost-type,.wall li .ghost-type {display:none}
+  .scene .ghost-type {width:8%}
+}
+.other .ghost-type {right:6%;width:10%}
+.ghost-type {overflow:clip}

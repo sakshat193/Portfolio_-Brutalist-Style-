@@ -66,13 +66,13 @@ const panels = Array.from(
   (_, i) => `<div style="--i:${i}"><b>UPDATE</b></div>`,
 ).join("");
 const honors = [
-  ["First prize", "IndiaNext", "2025–26 / Build-Storm · 24-hour hackathon"],
-  ["First position", "IIT (BHU)", "Jagriti ’25 / Impact Metrics"],
+  ["First prize", "IndiaNext", "2025–26 / Build-Storm · 24-hour hackathon", "https://lnkd.in/p/dYxXpEXb"],
+  ["First position", "IIT (BHU)", "Jagriti ’25 / Impact Metrics", "https://lnkd.in/p/dNB4sRME"],
   [
     "3rd place",
     "DevHacks",
     "2026 / 24-hour hackathon",
-    "https://drive.google.com/file/d/1DTp1gLp9HM6II0sioCB-mGu2Rq33gLvQ/view?usp=drivesdk",
+    "https://lnkd.in/p/dtMkhWdR",
   ],
   ["First place", "DJS-Compute", "Co-Code"],
 ];
@@ -244,7 +244,7 @@ const stories = {
     ),
   awards: `<section class="wall"><h1>Recognition</h1>
     <ol>${honors
-      .map(([rank, event, note, certificate], i) => {
+      .map(([rank, event, note, post], i) => {
         const request =
           "mailto:" +
           email +
@@ -253,15 +253,15 @@ const stories = {
         return `<li><div class="award-art" aria-hidden="true"><div class="photo ${["blocks", "city", "hall", "train"][i]}"></div></div>
         <div class="award-copy"><small>${number(i)} / 04</small>
         <strong>${rank}</strong><h2>${event}</h2><p>${note}</p>
-        ${source(certificate || request, certificate ? "View certificate" : "Request certificate by email")}</div></li>`;
+        ${source(post || request, post ? "View LinkedIn post" : "Request certificate by email")}</div></li>`;
       })
       .join("")}</ol></section>`,
   contact: `<section class="end"><div class="print"></div><h1>Get in<br>touch</h1><div>${source("mailto:sakshat193@gmail.com", "sakshat193@gmail.com")}${source("https://www.linkedin.com/in/sakshat193/", "LinkedIn")}</div></section>`,
 };
 
 mkdirSync("dist", { recursive: true });
-cpSync("site", "dist", { recursive: true });
-cpSync("node_modules/gsap/dist/gsap.min.js", "dist/gsap.min.js");
+cpSync("site", "dist", { recursive: true, filter: path => !path.endsWith(".png") });
+
 cpSync("node_modules/lenis/dist/lenis.min.js", "dist/lenis.min.js");
 for (const old of ["apollo", "msyndicator"])
   rmSync("dist/work/" + old + "/index.html", { force: true });
@@ -286,9 +286,10 @@ for (const page of [...pages, ...projects]) {
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${title} — Akshat Singh</title>
 <link rel="preload" href="/assets/anton.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/${id === "cover" ? "bridge" : id === "contact" ? "block" : "city"}.webp" as="image">
 <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/pages.css">
-<script src="/transitions.js" data-routes='${JSON.stringify([...pages,...projects].map(([path,,key])=>[path,key]))}'></script>
-<script src="/gsap.min.js" defer></script>
+<script defer src="/transitions.js" data-routes='${JSON.stringify([...pages,...projects].map(([path,,key])=>[path,key]))}'></script>
+
 <script src="/lenis.min.js" defer></script>
 <script src="/motion.js" defer></script></head>
 <body class="${id}" id="top">

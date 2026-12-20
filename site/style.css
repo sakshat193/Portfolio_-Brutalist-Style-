@@ -271,7 +271,7 @@ article h2,
 }
 .print:after {
   inset: 0;
-  background: url(/assets/block.png) bottom right/contain no-repeat;
+  background: url(/assets/block.webp) bottom right/contain no-repeat;
 }
 .print:before {
   width: 56%;
@@ -405,7 +405,7 @@ article h2,
 .panels {
   position: absolute;
   inset: 0;
-  background-image: url(/assets/city.png);
+  background-image: url(/assets/city.webp);
   background-size: 202% 202%;
 }
 .train {
