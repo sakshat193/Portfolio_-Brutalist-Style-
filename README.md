@@ -16,9 +16,11 @@ Open http://127.0.0.1:4173/ and rebuild after editing. Serve only `dist` at the 
 
 ## Deployment
 
-The `main` branch runs the browser checks and deploys the `dist` output to Vercel. Configure these repository Actions secrets after linking the Vercel project:
+The live site is [sakshat193-portfolio.vercel.app](https://sakshat193-portfolio.vercel.app/). Pushes to `main` run the browser checks, build the static site and deploy the `dist` output to Vercel with the pinned Vercel CLI.
 
-- `VERCEL_TOKEN` — a Vercel access token
+GitHub Actions owns production deployment. Vercel's native Git deployment trigger is disconnected to avoid duplicate deployments. Set these repository Actions secrets for the workflow:
+
+- `VERCEL_TOKEN` — a project-scoped Vercel access token
 - `VERCEL_ORG_ID` — the Vercel account or team ID
 - `VERCEL_PROJECT_ID` — the Vercel project ID
 
