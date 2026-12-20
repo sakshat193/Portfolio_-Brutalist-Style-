@@ -229,7 +229,7 @@ article h2,
 .panels b,
 .diagram,
 .meter,
-.signal canvas {
+.signal .scene canvas {
   mask-image: url(/assets/press.svg);
   mask-size: 540px auto;
 }

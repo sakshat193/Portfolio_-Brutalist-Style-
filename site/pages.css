@@ -1669,57 +1669,6 @@ main>section:not(.track,.wall),main>article,.wall li {
 }
 .metrics .counter,.education small.counter,.wall h2 {mask-image:url(/assets/press.svg)}
 .wall .counter {line-height:1.08;letter-spacing:-.018em;padding-inline:.025em}
-.wall h2 {--start:45ms}
-.drum {
-  display:inline-block;
-  position:relative;
-  text-align:center;
-  --delay:calc(var(--start,0ms) + var(--lag));
-}
-.education strong .drum,.metrics .drum {width:.48em}
-.drum i,.drum b {display:inline-block;font:inherit}
-.drum b {display:none}
-@media(prefers-reduced-motion:no-preference){
-  .rolling .drum b, .counter:not(.rolling) .drum b:first-of-type {
-    position:absolute;
-    inset:0;
-    display:grid;
-    place-content:center;
-    scale:var(--face-width,1) 1;
-  }
-  .counter:not(.rolling) .drum i {opacity:0}
-  .rolling .drum b {
-    animation:roll-past 360ms linear calc(var(--delay) + (var(--step) - 1) * 180ms) backwards;
-    transform:rotateX(-90deg);
-  }
-  .rolling .drum b:first-of-type {
-    animation:roll-out 180ms linear var(--delay) backwards;
-  }
-  .rolling.settled .drum b {display:none}
-  .drum b::before {content:attr(data-glyph)}
-  @keyframes roll-out {
-    from {transform:translateY(0) rotateX(0)}
-    50% {transform:translateY(26%) rotateX(-58deg)}
-    to {transform:translateY(48%) rotateX(-90deg)}
-  }
-  .rolling .drum i {animation:roll-in 300ms linear calc(var(--delay) + 540ms) backwards}
-  html:is([data-turn],[data-curtain]) .rolling .drum :is(i,b) {
-    animation-play-state:paused;
-  }
-  /* Project the faces onto a rounded drum. Keep their combined height
-     inside one line even at the halfway point between digits. */
-  @keyframes roll-past {
-    from {transform:translateY(-48%) rotateX(90deg)}
-    25% {transform:translateY(-26%) rotateX(58deg)}
-    50% {transform:translateY(0) rotateX(0)}
-    75% {transform:translateY(26%) rotateX(-58deg)}
-    to {transform:translateY(48%) rotateX(-90deg)}
-  }
-  @keyframes roll-in {
-    from {transform:translateY(-48%) rotateX(90deg)}
-    30% {transform:translateY(-26%) rotateX(58deg)}
-    60% {transform:translateY(0) rotateX(0)}
-    75% {transform:translateY(2%) rotateX(-4deg)}
-    to {transform:translateY(0) rotateX(0)}
-  }
-}
+.counter {position:relative}
+.counter .baseline {display:inline-block;width:0;height:0}
+.counter:not(.settled) .value {opacity:0}

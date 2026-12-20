@@ -21,7 +21,7 @@ tick();
 setInterval(tick, 15000);
 
 const track = document.querySelector(".track");
-const canvas = document.querySelector("canvas");
+const canvas = track?.querySelector("canvas");
 const ctx = canvas?.getContext("2d");
 const fallbackRail = CSS.supports("animation-timeline: view()")
   ? null
@@ -648,10 +648,13 @@ function linePrint(p) {
       const variant=randomInk(seed+id*7);
       const y=(progress+.075*Math.sin(progress*2*Math.PI)*variant)*pitch-viewport*.04;
       for(const lanes of frames.values()){
-        const lane=lanes[i];
-        if(!lane)continue;
-        if(lane.id!==id){
-          lane.id=id;
+        const state=lanes[i];
+        if(!state)continue;
+        const lane=state.element;
+        // DOM ids coerce numbers to strings. Keep the numeric cycle off the DOM.
+        if(state.id!==id || state.pitch!==pitch){
+          state.id=id;
+          state.pitch=pitch;
           const n=((seed+id*137)%combinations+combinations)%combinations;
           lane.textContent=nouns[n%nouns.length]+" / "+suffix[Math.floor(n/nouns.length)];
           lane.style.left=((i+.18+.64*variant)*100/count)+"%";
@@ -680,7 +683,7 @@ function linePrint(p) {
       const lanes=Array.from({length:compact.matches?8:15},()=>{
         const lane=document.createElement("span");
         feed.append(lane);
-        return lane;
+        return {element:lane};
       });
       target.replaceChildren(feed);
       frames.set(target,lanes);

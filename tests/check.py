@@ -123,16 +123,23 @@ with sync_playwright() as p:
             if path in (nav[1],nav[4]):
                 counters=page.locator(".counter")
                 # No final-value flash, even if the first scroll reveals just a sliver.
-                assert counters.first.evaluate("""el=>getComputedStyle(el.querySelector("i")).opacity==="0" &&
-                    getComputedStyle(el.querySelector("b")).display!=="none" """)
+                assert counters.first.evaluate("""el=>getComputedStyle(el.querySelector(".value")).opacity==="0"
+                    && !el.querySelector("canvas")""")
                 counters.first.evaluate("el=>scrollBy(0,el.getBoundingClientRect().top-innerHeight+8)")
                 page.wait_for_selector(".counter.rolling",state="attached",timeout=2000)
                 page.evaluate("scrollTo(0,0)")
                 page.wait_for_selector(".counter.rolling",state="detached",timeout=2000)
                 counters.first.evaluate("el=>el.scrollIntoView({block:'center'})")
-                page.wait_for_function("()=>document.querySelector('.counter i')?.getAnimations().length")
-                assert counters.first.evaluate("el=>el.querySelectorAll('i').length===3")
-                page.evaluate("()=>Promise.all([...document.querySelectorAll('.counter i')].flatMap(i=>i.getAnimations().map(a=>a.finished)))")
+                page.wait_for_selector(".counter.rolling canvas",timeout=2000)
+                assert counters.first.evaluate("""async el=>{
+                    const canvas=el.querySelector("canvas")
+                    if(!canvas || canvas.getAttribute("aria-hidden")!=="true")return false
+                    const start=canvas.toDataURL()
+                    await new Promise(done=>setTimeout(done,160))
+                    return canvas.toDataURL()!==start
+                }""")
+                page.wait_for_selector(".counter:not(.settled)",state="detached",timeout=4000)
+                assert not page.locator(".counter canvas").count()
                 assert counters.all_text_contents()==(["9.35","CGPA"] if i==1 else ["62.4%","41.2%","Coverage"])
                 page.evaluate("scrollTo(0,0)")
             if path=="/":
@@ -148,6 +155,13 @@ with sync_playwright() as p:
                         +getComputedStyle(feed.parentElement).zIndex < +getComputedStyle(art).zIndex &&
                         [...feed.children].every(e=>getComputedStyle(e).maskImage==='none')
                 }""",8 if width<=760 else 15)
+                # Steady-state motion moves lanes without replacing their text nodes.
+                assert feed.evaluate("""async el=>{
+                    const before=[...el.children].map(lane=>[lane.firstChild,lane.style.transform])
+                    await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
+                    return [...el.children].filter((lane,i)=>lane.firstChild===before[i][0] &&
+                        lane.style.transform!==before[i][1]).length>=before.length/2
+                }"""), "Marquee rebuilt stationary lane text during animation"
             if path==nav[1] and width<=760:
                 assert page.locator("article:last-child").evaluate("""el=>
                     el.querySelector(".records").getBoundingClientRect().top -
@@ -182,7 +196,8 @@ with sync_playwright() as p:
                     assert title.evaluate("""el=>[...el.querySelectorAll('.counter')].every(word=>{
                         const r=word.getBoundingClientRect()
                         return r.left>=0 && r.right<=innerWidth &&
-                          [...word.querySelectorAll('i')].every(i=>getComputedStyle(i).animationName==='roll-in')
+                          (word.classList.contains('settled') ||
+                            word.querySelectorAll('canvas[aria-hidden=true]').length===1)
                     })"""), (width,title.text_content(),title.evaluate("el=>[...el.querySelectorAll('.counter')].map(c=>[c.className,c.getBoundingClientRect().right])"))
                 assert page.locator('.wall a[href^="mailto:"]').count()==1
                 for event,code in [("IndiaNext","dYxXpEXb"),("DevHacks","dtMkhWdR"),("IIT (BHU)","dNB4sRME")]:
@@ -211,7 +226,7 @@ with sync_playwright() as p:
                 frames={}
                 for pos in [0,.12,.42,.7,.95,1,.95,.7,.42,.12,0]:
                     scroll(pos)
-                    pixels=page.locator("canvas").evaluate("el=>el.toDataURL()")
+                    pixels=page.locator(".scene canvas").evaluate("el=>el.toDataURL()")
                     if pos in frames:
                         assert frames[pos]==pixels, (path,pos,"Reverse scroll mismatch")
                     frames[pos]=pixels
@@ -228,10 +243,10 @@ with sync_playwright() as p:
                 for pos in [.5,1,.5,0]:
                     scroll(pos)
                     if pos: shot(f"{i}-{pos}")
-                    if pos==.5 and page.locator("canvas").count():
-                        pixels=page.locator("canvas").evaluate("el=>el.toDataURL()")
+                    if pos==.5 and page.locator(".scene canvas").count():
+                        pixels=page.locator(".scene canvas").evaluate("el=>el.toDataURL()")
                         assert len(pixels)>10000
-                        assert pixels==page.locator("canvas").evaluate("el=>{dispatchEvent(new Event('resize'));return el.toDataURL()}")
+                        assert pixels==page.locator(".scene canvas").evaluate("el=>{dispatchEvent(new Event('resize'));return el.toDataURL()}")
                         if frame: assert pixels==frame, "Reverse scroll mismatch"
                         frame=pixels
                     if path in ["/about/",cases[0]]:
@@ -322,7 +337,7 @@ with sync_playwright() as p:
                     return style.opacity==="1" && style.visibility==="visible" &&
                         r.width>0 && r.left>=0 && r.right<=innerWidth
                 })"""), (path,width,"Reduced-motion text hidden or clipped")
-            assert page.locator("canvas").evaluate("el=>getComputedStyle(el).display==='none'")
+            assert page.locator(".scene canvas").evaluate("el=>getComputedStyle(el).display==='none'")
             if path==nav[0]:
                 assert page.locator(".origin").evaluate("el=>getComputedStyle(el).display!=='none'")
                 assert page.locator(".intro h2").is_visible()
@@ -333,11 +348,11 @@ with sync_playwright() as p:
                 assert page.locator(".assembly-note").inner_text().strip()=="APOLLO GLOBAL MANAGEMENT · SOFITRA ANALYTICS"
         page.goto(base+nav[4])
         page.locator(".metrics").scroll_into_view_if_needed()
-        assert not page.locator(".counter i").count()
+        assert not page.locator(".counter canvas, .counter .value").count()
         assert page.locator(".question").evaluate("el=>getComputedStyle(el).opacity")=="1"
         page.goto(base+nav[5])
         wait_for_print()
-        assert not page.locator(".wall i").count()
+        assert not page.locator(".wall canvas, .wall .value").count()
         assert page.locator(".wall h1").inner_text()=="RECOGNITION"
         print(width,errors,flush=True)
         assert not errors
@@ -370,7 +385,7 @@ with sync_playwright() as p:
             }""",timeout=3000)
             if pos==.35:
                 page.wait_for_timeout(160)
-                pixels=page.locator("canvas").evaluate("el=>el.toDataURL()")
+                pixels=page.locator(".scene canvas").evaluate("el=>el.toDataURL()")
                 if touch_frame: assert touch_frame==pixels
                 touch_frame=pixels
     page.close()
