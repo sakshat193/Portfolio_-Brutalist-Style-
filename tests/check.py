@@ -85,9 +85,9 @@ with sync_playwright() as p:
                 feed=page.locator(".front .telemetry")
                 feed.wait_for(state="visible")
                 assert feed.evaluate("""(feed,count)=>{
-                    const animations=feed.getAnimations({subtree:true})
+                    const lanes=[...feed.children]
                     const art=document.querySelector('.front .print')
-                    return animations.length===count &&
+                    return lanes.length===count && lanes.every(l=>l.textContent && l.style.transform) &&
                         getComputedStyle(feed).position==='fixed' &&
                         +getComputedStyle(feed.parentElement).zIndex < +getComputedStyle(art).zIndex &&
                         [...feed.children].every(e=>getComputedStyle(e).maskImage==='none')
@@ -194,11 +194,16 @@ with sync_playwright() as p:
         page.evaluate("scrollTo(0,document.body.scrollHeight)")
         shot("footer")
         page.locator("summary").click()
-        page.wait_for_timeout(950)
+        page.wait_for_timeout(1200)
         shot("index")
         for link in page.locator("details nav a").all():
             link.hover()
             assert page.locator("details nav").evaluate("el=>el.scrollWidth<=el.clientWidth && el.scrollHeight<=el.clientHeight")
+        page.locator("details a").first.click()
+        page.locator("details nav").wait_for(state="hidden")
+        assert page.evaluate("scrollY")==0
+        page.locator("summary").click()
+        page.wait_for_timeout(300)
         page.keyboard.press("Escape")
         page.locator("details nav").wait_for(state="hidden")
         page.locator("summary").click()

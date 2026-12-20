@@ -37,7 +37,7 @@ let opening;
 function closeIndex() {
   if (!menu.open) return;
   if (!opening || reduced.matches || !opening.time()) menu.open = false;
-  else opening.timeScale(1.8).reverse();
+  else opening.timeScale(1.45).reverse();
 }
 menu.querySelector("summary").addEventListener("click", (event) => {
   if (!menu.open) return;
@@ -55,23 +55,23 @@ menu.addEventListener("toggle", () => {
   }
   if (!menu.open || reduced.matches || !window.gsap) return;
   opening = gsap
-    .timeline({ onReverseComplete: () => { menu.open = false; }, defaults: { ease: "power3.out" } })
+    .timeline({ onReverseComplete: () => { menu.open = false; }, defaults: { ease: "power2.inOut" } })
     .fromTo(
       index,
       { clipPath: "polygon(0 0,0 0,0 100%,0 100%)" },
       {
         clipPath: "polygon(0 0,135% 0,100% 100%,0 100%)",
-        duration: 0.56,
+        duration: 0.86,
       },
     )
     .fromTo(
       index.querySelectorAll("a"),
-      { xPercent: -15, opacity: 0 },
+      { xPercent: -6, opacity: 0 },
       {
         xPercent: 0,
         opacity: 1,
-        duration: 0.46,
-        stagger: 0.045,
+        duration: 0.64,
+        stagger: 0.052,
       },
       0.1,
     );
@@ -83,6 +83,14 @@ function selectPlate(link) {
   plates.forEach((plate, i) => plate.classList.toggle("selected", i === selected));
 }
 links.forEach((link) => {
+  link.addEventListener("click",event=>{
+    if(event.button || event.altKey || event.metaKey || event.ctrlKey || event.shiftKey ||
+       link.pathname!==location.pathname)return;
+    event.preventDefault();
+    window.scrollTo({top:0,behavior:"instant"});
+    menu.querySelector("summary").focus({preventScroll:true});
+    closeIndex();
+  });
   const show = () => selectPlate(link);
   link.addEventListener("pointerenter", show);
   link.addEventListener("focus", show);
@@ -492,31 +500,33 @@ function linePrint(p) {
   for(let i=0;i<end.columns.length;i++){
     const {x,width,top,bottom,anchor}=end.columns[i];
     const r=randomInk(x), q=randomInk(i+700);
-    const arrival=.62+.12*r;
-    const t=smooth((p-.36-.10*r)/(arrival-.36-.10*r));
-    const fill=smooth((p-arrival)/(.96+.025*r-arrival));
-    const tail=1-smooth(fill/.89);
-    const tip=top*t;
-    const length=Math.min(tip,h*(.14+.38*q))*tail;
-    if(length>.01){
-      const weight=Math.min(width,step*(.56+.4*r))*(.35+.65*tail);
-      const center=x+width*.5+(anchor+.5-x-width*.5)*(1-tail);
-      ctx.globalAlpha=(.42+.55*q)*tail*smooth(t*6);
-      ctx.fillStyle=inks[Math.round(2+3*t)];
+    // Drop the complete ink slice. Its baseline decelerates into the
+    // original glyph position while its narrow wake contracts into it.
+    const delay=.33+.13*r;
+    const landing=.80+.18*q;
+    const t=clamp((p-delay)/(landing-delay));
+    if(!t)continue;
+    const travel=smooth(t);
+    const shift=(1-travel)*(bottom+step);
+    const height=bottom-top;
+    const tip=top-shift;
+    const tail=1-smooth((t-.54)/.42);
+    const weight=Math.min(width,step*(.48+.42*r));
+    const center=anchor+.5;
+    ctx.globalAlpha=1;
+    ctx.drawImage(end.image,x,top,width,height,x,tip,width,height);
+    if(tail>0){
+      const length=h*(.1+.27*q)*tail;
+      ctx.globalAlpha=(.42+.5*q)*tail;
+      ctx.fillStyle=inks[4];
       ctx.fillRect(center-weight/2,tip-length,weight,length);
-      if(i%9===0 && i<9*vocabulary.length && t<1){
+      if(i%9===0 && i<9*vocabulary.length){
         ctx.save();
-        ctx.globalAlpha*=1-smooth((t-.62)/.38);
-        ctx.translate(center,tip);
+        ctx.translate(center,tip-4);
         ctx.rotate(-Math.PI/2);
         ctx.fillText(vocabulary[i/9],0,-3);
         ctx.restore();
       }
-    }
-    if(fill>0){
-      ctx.globalAlpha=1;
-      const height=fill*(bottom-top);
-      ctx.drawImage(end.image,x,top,width,height,x,top,width,height);
     }
   }
   ctx.restore();
@@ -556,41 +566,84 @@ function linePrint(p) {
       article.append(layer);
     }
   }
-  // Each sheet clips the same viewport-aligned stream behind its ink.
-  // Sync newly visible sheets to document time, independent of scroll speed.
-  const feed=document.createElement("div");
-  feed.className="telemetry";
-  for(let i=0;i<15;i++){
-    const lane=document.createElement("div");
-    lane.style.left=((i+.5)/15*100)+"%";
-    const trail=document.createElement("div");
-    const word=i%2===0?labels.shift():null;
-    if(word){
-      const label=document.createElement("span");
-      label.textContent=word;
-      trail.append(label);
+  // Compute each trail in document space, then project it into the visible
+  // backgrounds. Reversing scroll never reverses the clock.
+  const phrases = [
+    ...labels, "TRACE","INPUT","SAMPLE","ANOMALY","SIGNAL","FEATURE","EVENT",
+    "PATTERN","PREDICTION","SOURCE","RECORD","QUERY","OUTPUT","CHANNEL",
+    "MODEL","FEEDBACK","CONTEXT","TOKEN","SYSTEM","EVIDENCE","DATASET",
+    "DOCUMENT","SENSOR","OBSERVATION","THRESHOLD","REQUEST","RESULT",
+    "SEQUENCE","NETWORK","METRIC","SERIES","RESPONSE","TEST","INDEX"
+  ];
+  const nouns = [...new Set(phrases)];
+  const suffix = ["MAP","LOG","FLOW","WINDOW","STREAM","CHECK","HISTORY",
+    "PROFILE","BATCH","SHIFT","QUEUE","REPORT","RANGE","PATH","STATUS",
+    "SNAPSHOT","RATE","COUNT","UPDATE","VALUE","LAYER","MATRIX","BUFFER"];
+  const combinations = nouns.length*suffix.length;
+  const seed = Math.floor(Math.random()*10000);
+  const frames = new Map();
+  const compact = matchMedia("(max-width:760px)");
+  let raf, viewport, pitch;
+  function resizeField(){
+    viewport=document.documentElement.clientHeight;
+    pitch=viewport+Math.max(340,viewport*.55);
+  }
+  resizeField();
+  addEventListener("resize",resizeField);
+  function paintStreams(now){
+    raf=0;
+    if(!frames.size || reduced.matches || menu.open)return;
+    const offset=scrollY;
+    const count=compact.matches?8:15;
+    for(let i=0;i<count;i++){
+      const speed=.052+.098*randomInk(seed+i);
+      const phase=now*speed+((i*.618+randomInk(seed))%1)*pitch-offset;
+      const cycle=Math.floor(phase/pitch);
+      const progress=phase/pitch-cycle;
+      const id=cycle*count+i;
+      const variant=randomInk(seed+id*7);
+      const y=(progress+.075*Math.sin(progress*2*Math.PI)*variant)*pitch-viewport*.04;
+      for(const lanes of frames.values()){
+        const lane=lanes[i];
+        if(!lane)continue;
+        if(lane.id!==id){
+          lane.id=id;
+          const n=((seed+id*137)%combinations+combinations)%combinations;
+          lane.textContent=nouns[n%nouns.length]+" / "+suffix[Math.floor(n/nouns.length)];
+          lane.style.left=((i+.18+.64*variant)*100/count)+"%";
+          lane.style.opacity=.065+.12*randomInk(id+71);
+          lane.style.fontSize=(10+Math.floor(9*randomInk(seed+id+41)))+"px";
+          lane.style.height=Math.min(pitch-viewport-viewport*.04,viewport*(.23+.26*randomInk(seed+id*5)))+"px";
+          lane.style.borderWidth=(1+Math.floor(3*randomInk(seed+id+11)))+"px";
+        }
+        lane.style.transform="translate3d(0,"+y.toFixed(2)+"px,0)";
+      }
     }
-    trail.style.cssText="height:"+(15+randomInk(i+3)*33)+"svh;animation-duration:"+
-      (9+randomInk(i+2)*12)+"s;animation-delay:-"+(randomInk(i+1)*19)+"s";
-    lane.append(trail);
-    feed.append(lane);
+    raf=requestAnimationFrame(paintStreams);
+  }
+  function wake(){
+    if(!raf)raf=requestAnimationFrame(paintStreams);
   }
   const visible=new IntersectionObserver(entries=>{
     for(const {target,isIntersecting} of entries){
       if(!isIntersecting || reduced.matches){
+        frames.delete(target);
         target.replaceChildren();
         continue;
       }
-      const layer=feed.cloneNode(true);
-      target.replaceChildren(layer);
-      for(const animation of layer.getAnimations({subtree:true})){
-        animation.startTime=0;
-      }
+      const feed=document.createElement("div");
+      feed.className="telemetry";
+      const lanes=Array.from({length:compact.matches?8:15},()=>{
+        const lane=document.createElement("span");
+        feed.append(lane);
+        return lane;
+      });
+      target.replaceChildren(feed);
+      frames.set(target,lanes);
     }
-  },{rootMargin:"200px 0px"});
-  const sheets=document.querySelectorAll(
-    "main>section:not(.track,.wall),.scene,main>article,.wall li"
-  );
+    wake();
+  },{rootMargin:"80px 0px"});
+  const sheets=document.querySelectorAll("main>section:not(.track,.wall),.scene,main>article,.wall li");
   const windows=[...sheets].map(sheet=>{
     const frame=document.createElement("div");
     frame.className="stream-window";
@@ -600,11 +653,14 @@ function linePrint(p) {
   });
   function syncStreams(){
     visible.disconnect();
+    frames.clear();
     for(const frame of windows){
-      if(reduced.matches)frame.replaceChildren();
-      else visible.observe(frame);
+      frame.replaceChildren();
+      if(!reduced.matches)visible.observe(frame);
     }
   }
+  menu.addEventListener("toggle",wake);
+  compact.addEventListener("change",syncStreams);
   reduced.addEventListener("change",syncStreams);
   syncStreams();
 }

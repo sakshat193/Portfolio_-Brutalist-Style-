@@ -36,10 +36,10 @@ details nav {
   inset: 0 0 0 auto;
   overflow: clip;
   container-type: size;
-  width: 48%;
+  width: 53%;
   z-index: -1;
   background-color: var(--red);
-  mask-image: linear-gradient(95deg, transparent, black 35%);
+  mask-image: linear-gradient(90deg,transparent 0%,#0001 10%,#0009 38%,black 65%);
 }
 .index-art .photo {
   background-size: 202cqmax auto;
@@ -1482,20 +1482,18 @@ article .metrics small {
 .cover .scene canvas {mask-image:linear-gradient(black 90%,transparent 100%)}
 .telemetry {
  position:fixed;inset:var(--bar) 0 0;overflow:clip;pointer-events:none;
- opacity:.21;color:#f54829;
+ color:#f54829;
 }
-.telemetry>div {position:absolute;top:0;bottom:0;width:22px;translate:-50% 0}
-.telemetry>div>div {position:absolute;left:50%;width:2px;background:currentColor;animation:feed-fall linear infinite}
-.telemetry>div:nth-child(3n)>div {width:4px}
-.telemetry span {position:absolute;top:calc(100% + 6px);left:50%;translate:-50% 0;white-space:nowrap;writing-mode:vertical-rl;font:14px/1 Anton;letter-spacing:.08em}
-.telemetry>div:nth-child(4n) span {rotate:180deg}
-@keyframes feed-fall {
- from {transform:translate3d(0,calc(-100% - 180px),0)}
- to {transform:translate3d(0,105svh,0)}
+.telemetry span {
+ position:absolute;bottom:100%;writing-mode:vertical-rl;
+ font:14px/1 Anton;white-space:nowrap;letter-spacing:.045em;
+ border-left:solid currentColor;padding-left:2px;
+ will-change:transform;
 }
+.telemetry span:nth-child(3n){font-family:monospace;font-weight:700}
+.telemetry span:nth-child(even){writing-mode:vertical-lr}
 body:has(details[open]) .telemetry {visibility:hidden}
 @media(prefers-reduced-motion:reduce){.telemetry{display:none}}
-@media(max-width:760px){.telemetry>div:nth-child(even){display:none}}
 .wall {position:relative}
 @media(min-width:761px) and (max-aspect-ratio:13/10){.front .print:before {right:12%}}
 main>section:not(.track,.wall),main>article,.wall li {
@@ -1568,3 +1566,9 @@ main>section:not(.track,.wall),main>article,.wall li {
 }
 .towers .scene .panels {background-image:none}
 .apollo article:last-child .overprint b {color:color-mix(in srgb,#f1371e 19%,var(--ink))}
+
+.contact .end > div:last-child,.front nav {background:transparent}
+@media(max-width:760px){
+ .highlights a {row-gap:5px}
+ .highlights a:nth-of-type(n) small {width:max-content;align-self:end;rotate:none}
+}
