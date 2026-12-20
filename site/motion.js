@@ -720,10 +720,27 @@ if (counters.length && "IntersectionObserver" in window) {
         if (!/[a-z0-9]/i.test(char)) return char;
         const alphabet = /\d/.test(char) ? "0123456789" : "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
         const end = alphabet.indexOf(char.toUpperCase()) + alphabet.length;
-        const reel = document.createElement("i");
-        reel.textContent = char;
-        reel.dataset.faces = [...alphabet.repeat(2).slice(end - 6, end)].join("\n");
-        reel.style.animationDelay = i * 65 + "ms";
+        const reel = document.createElement("span");
+        reel.className = "drum";
+        reel.style.setProperty("--lag", i * 55 + "ms");
+        if (target.closest(".wall")) {
+          const scale = /i/i.test(char) ? .32 : /[jflt]/i.test(char) ? .55 : .76;
+          reel.style.setProperty("--face-width", scale);
+        }
+        const final = document.createElement("i");
+        final.textContent = char;
+        reel.append(final);
+        // Quarter turns. Adjacent faces share the instant they pass edge-on.
+        for (let step = 0; step < 4; step++) {
+          const face = document.createElement("b");
+          face.setAttribute("aria-hidden", "true");
+          face.dataset.glyph = alphabet[(end - 4 + step) % alphabet.length];
+          face.style.setProperty("--step", step);
+          reel.append(face);
+        }
+        final.addEventListener("animationend", () => {
+          reel.querySelectorAll("b").forEach(face => face.remove());
+        }, {once:true});
         return reel;
       });
       target.replaceChildren(...faces);

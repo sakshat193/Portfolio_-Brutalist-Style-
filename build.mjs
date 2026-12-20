@@ -90,6 +90,9 @@ const posters = projects
   .join("");
 const records = (rows) =>
   `<dl class="records">${rows.map(([item, desc]) => `<div><dt>${item}</dt><dd>${desc}</dd></div>`).join("")}</dl>`;
+// Keep separate reel windows so multi-word ranks can wrap.
+const rollingTitle = text => text.split(" ").map(word =>
+  `<span class="counter">${word}</span>`).join(" ");
 const stories = {
   cover: `<section class="front"><div class="print"></div>
     <div class="name"><h1>Akshat<br>Singh ${star}</h1>
@@ -244,7 +247,7 @@ const stories = {
         "Read the paper",
       ),
     ),
-  awards: `<section class="wall"><h1>Recognition</h1>
+  awards: `<section class="wall"><h1>${rollingTitle("Recognition")}</h1>
     <ol>${honors
       .map(([rank, event, note, post], i) => {
         const request =
@@ -254,7 +257,7 @@ const stories = {
           encodeURIComponent(event + " certificate request");
         return `<li><div class="award-art" aria-hidden="true"><div class="photo ${["blocks", "city", "hall", "train"][i]}"></div></div>
         <div class="award-copy"><small>${number(i)} / 04</small>
-        <strong>${rank}</strong><h2>${event}</h2><p>${note}</p>
+        <strong>${rollingTitle(rank)}</strong><h2>${rollingTitle(event)}</h2><p>${note}</p>
         ${source(post || request, post ? "View LinkedIn post" : "Request certificate by email")}</div></li>`;
       })
       .join("")}</ol></section>`,

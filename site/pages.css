@@ -1637,30 +1637,45 @@ main>section:not(.track,.wall),main>article,.wall li {
   display:inline-block;
   vertical-align:baseline;
   white-space:nowrap;
-  overflow:clip;
   line-height:1.12;
 }
-.metrics .counter,.education small.counter {mask-image:url(/assets/press.svg)}
-.counter i {
-  position:relative;
+.metrics .counter,.education small.counter,.wall h2 {mask-image:url(/assets/press.svg)}
+.wall .counter {line-height:1.08;letter-spacing:-.018em;padding-inline:.025em}
+.wall h2 {--start:180ms}
+.drum {
   display:inline-block;
-  font:inherit;
+  position:relative;
   text-align:center;
+  --delay:calc(var(--start,0ms) + var(--lag));
 }
-.counter:not(small) i {width:.48em}
+.education strong .drum,.metrics .drum {width:.48em}
+.drum i,.drum b {display:inline-block;font:inherit}
+.drum b {display:none}
 @media(prefers-reduced-motion:no-preference){
-  .counter i::before {
-    content:attr(data-faces) / "";
-    white-space:pre;
+  .drum b {
     position:absolute;
-    bottom:100%;
-    left:50%;
-    transform:translateX(-50%);
+    inset:0;
+    display:grid;
+    place-content:center;
+    scale:var(--face-width,1) 1;
+    animation:roll-past 360ms linear calc(var(--delay) + (var(--step) - 1) * 180ms) both;
   }
-  .counter i {animation:roll-in .98s cubic-bezier(.22,.62,.22,1) backwards}
+  .drum b::before {content:attr(data-glyph)}
+  .drum i {animation:roll-in 300ms linear calc(var(--delay) + 540ms) backwards}
+  /* Project the faces onto a rounded drum. Keep their combined height
+     inside one line even at the halfway point between digits. */
+  @keyframes roll-past {
+    from {transform:translateY(-48%) rotateX(90deg)}
+    25% {transform:translateY(-26%) rotateX(58deg)}
+    50% {transform:translateY(0) rotateX(0)}
+    75% {transform:translateY(26%) rotateX(-58deg)}
+    to {transform:translateY(48%) rotateX(-90deg)}
+  }
   @keyframes roll-in {
-    from {transform:translateY(600%)}
-    86% {transform:translateY(-4%)}
-    to {transform:translateY(0)}
+    from {transform:translateY(-48%) rotateX(90deg)}
+    30% {transform:translateY(-26%) rotateX(58deg)}
+    60% {transform:translateY(0) rotateX(0)}
+    75% {transform:translateY(2%) rotateX(-4deg)}
+    to {transform:translateY(0) rotateX(0)}
   }
 }

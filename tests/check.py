@@ -51,7 +51,7 @@ def check_cover():
 def check_figures():
     assert page.locator("figure").evaluate_all("""figures=>figures.every(fig=>{
         const panel=fig.getBoundingClientRect()
-        return [...fig.querySelectorAll('figcaption, .metrics span, small, .review, .diagram')].every(el=>{
+        return [...fig.querySelectorAll('figcaption, .metrics > span, small, .review, .diagram')].every(el=>{
             const range=document.createRange()
             range.selectNodeContents(el)
             return [el.getBoundingClientRect(), ...range.getClientRects()].every(r=>
@@ -140,6 +140,15 @@ with sync_playwright() as p:
                 assert page.locator("article").count()==2
             if path=="/recognition/":
                 assert page.locator(".wall li").count()==4
+                assert page.locator(".wall h1").text_content()=="Recognition"
+                for title in page.locator(".wall h1,.wall strong,.wall h2").all():
+                    title.evaluate("el=>el.scrollIntoView({block:'center'})")
+                    title.locator("i").first.wait_for(state="attached")
+                    assert title.evaluate("""el=>[...el.querySelectorAll('.counter')].every(word=>{
+                        const r=word.getBoundingClientRect()
+                        return r.left>=0 && r.right<=innerWidth &&
+                          [...word.querySelectorAll('i')].every(i=>getComputedStyle(i).animationName==='roll-in')
+                    })"""), title.text_content()
                 assert page.locator('.wall a[href^="mailto:"]').count()==1
                 for event,code in [("IndiaNext","dYxXpEXb"),("DevHacks","dtMkhWdR"),("IIT (BHU)","dNB4sRME")]:
                     proof=page.locator(".wall li").filter(has_text=event).get_by_role("link",name="View LinkedIn post")
@@ -291,6 +300,10 @@ with sync_playwright() as p:
         page.locator(".metrics").scroll_into_view_if_needed()
         assert not page.locator(".counter i").count()
         assert page.locator(".question").evaluate("el=>getComputedStyle(el).opacity")=="1"
+        page.goto(base+nav[5])
+        wait_for_print()
+        assert not page.locator(".wall i").count()
+        assert page.locator(".wall h1").inner_text()=="RECOGNITION"
         print(width,errors,flush=True)
         assert not errors
         page.close()
