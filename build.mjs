@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { rmSync, cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const counterHooks = readFileSync("site/counters.js", "utf8");
@@ -265,10 +266,27 @@ const stories = {
   contact: `<section class="end"><div class="print"></div><h1>Get in<br>touch</h1><div>${source("mailto:sakshat193@gmail.com", "sakshat193@gmail.com")}${source("https://www.linkedin.com/in/sakshat193/", "LinkedIn")}</div></section>`,
 };
 
-mkdirSync("dist", { recursive: true });
-cpSync("site", "dist", { recursive: true, filter: path => !path.endsWith(".png") });
-
-cpSync("node_modules/lenis/dist/lenis.min.js", "dist/lenis.min.js");
+// Only content-addressed files receive immutable browser caching. Resolve
+// CSS dependencies before hashing the sheets so artwork changes propagate.
+mkdirSync("dist/static", { recursive: true });
+const urls = new Map();
+function publish(path, bytes) {
+  const hash = createHash("sha256").update(bytes).digest("hex").slice(0, 16);
+  const url = "/static/" + hash + "-" + path.split("/").pop();
+  writeFileSync("dist" + url, bytes);
+  urls.set(path, url);
+}
+function resolveAssets(source) {
+  for (const [path, url] of urls) source = source.replaceAll(path, url);
+  return source;
+}
+for (const file of ["anton.woff2", "block.webp", "bridge.webp", "city.webp", "deckle.svg", "press.svg", "stock.svg"])
+  publish("/assets/" + file, readFileSync("site/assets/" + file));
+cpSync("site/assets/OFL.txt", "dist/static/OFL.txt");
+publish("/lenis.min.js", readFileSync("node_modules/lenis/dist/lenis.min.js"));
+publish("/motion.js", readFileSync("site/motion.js"));
+for (const sheet of ["style.css", "pages.css"])
+  publish("/" + sheet, resolveAssets(readFileSync("site/" + sheet, "utf8")));
 for (const old of ["apollo", "msyndicator"])
   rmSync("dist/work/" + old + "/index.html", { force: true });
 
@@ -288,7 +306,7 @@ for (const page of [...pages, ...projects]) {
   mkdirSync("dist" + url, { recursive: true });
   writeFileSync(
     "dist" + url + "index.html",
-    `<!doctype html>
+    resolveAssets(`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>@view-transition { navigation: auto; }</style>
 <title>${title} — Akshat Singh</title>
@@ -316,6 +334,6 @@ ${source("mailto:" + email, email)} ${source(linkedin, "LinkedIn")}</div>
 <nav aria-label="Footer">${nav}</nav></div>
 <div class="colophon"><span>Akshat Singh / Mumbai, IN</span>${detail ? '<a href="#top">Back to top ↑</a>' : "© 2026"}</div>
 </footer>
-</body></html>`,
+</body></html>`),
   );
 }

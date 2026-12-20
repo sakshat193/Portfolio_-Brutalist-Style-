@@ -150,12 +150,12 @@ with sync_playwright() as p:
                 assert page.locator(".wall h1").text_content()=="Recognition"
                 for title in page.locator(".wall h1,.wall strong,.wall h2").all():
                     title.evaluate("el=>el.scrollIntoView({block:'center'})")
-                    title.locator(".counter.rolling i").first.wait_for(state="attached",timeout=2000)
+                    title.locator(".counter:not(.rolling)").first.wait_for(state="detached",timeout=3000)
                     assert title.evaluate("""el=>[...el.querySelectorAll('.counter')].every(word=>{
                         const r=word.getBoundingClientRect()
                         return r.left>=0 && r.right<=innerWidth &&
                           [...word.querySelectorAll('i')].every(i=>getComputedStyle(i).animationName==='roll-in')
-                    })"""), title.text_content()
+                    })"""), (width,title.text_content(),title.evaluate("el=>[...el.querySelectorAll('.counter')].map(c=>[c.className,c.getBoundingClientRect().right])"))
                 assert page.locator('.wall a[href^="mailto:"]').count()==1
                 for event,code in [("IndiaNext","dYxXpEXb"),("DevHacks","dtMkhWdR"),("IIT (BHU)","dNB4sRME")]:
                     proof=page.locator(".wall li").filter(has_text=event).get_by_role("link",name="View LinkedIn post")
