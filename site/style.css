@@ -612,10 +612,10 @@ figure {
   font-size: 17cqi;
   margin: 0.3em 0;
 }
-.metrics span {
+.metrics > span {
   width: 48%;
 }
-.metrics span:last-child {
+.metrics > span:last-child {
   text-align: right;
 }
 .metrics small {
@@ -649,7 +649,6 @@ figure {
   right: 9%;
   width: 68%;
   background: repeating-radial-gradient(circle, var(--ink) 0 2%, transparent 2% 4%, var(--red) 4% 8%, transparent 8% 11%);
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 56% 100%, 56% 48%, 0 78%);
 }
 @view-transition {
   navigation: auto;
@@ -970,6 +969,16 @@ figure {
   }
   html[data-turn]::view-transition-new(root) {
     animation: var(--mask) .48s cubic-bezier(.65,0,.35,1) both;
+  }
+  /* Identical snapshots need a contrasting sheet between them on replay. */
+  html[data-turn="replay"]::view-transition-image-pair(root) {
+    background: var(--red);
+  }
+  html[data-turn="replay"]::view-transition-old(root) {
+    animation: peel .48s cubic-bezier(.65,0,.35,1) both;
+  }
+  @keyframes peel {
+    to {transform:translateY(8%);opacity:0}
   }
   html[data-turn="back"]::view-transition-new(root) {
     animation: none;

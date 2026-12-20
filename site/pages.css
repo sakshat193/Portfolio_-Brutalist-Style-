@@ -403,6 +403,8 @@ html[data-print="cryptix"] :is(.cryptix .scene, .cryptix-print) {
   letter-spacing: -0.035em;
 }
 .education em {
+  margin-left:.09em;
+  letter-spacing:-.025em;
   font-size: 0.42em;
   font-style: normal;
 }
@@ -1057,8 +1059,13 @@ article,
 footer {
   padding-top: var(--tear);
 }
-.end {
-  padding-bottom: var(--tear);
+@media (max-width:760px), (max-aspect-ratio:4/5) {
+  /* Let the stairs run underneath the torn footer, even on tall screens. */
+  .end .print {
+    margin-top:auto;
+    flex-shrink:0;
+  }
+  .end > div:last-child {margin-bottom:4vw}
 }
 .front:after,
 .cover .scene:after,
@@ -1523,7 +1530,10 @@ main>section:not(.track,.wall),main>article,.wall li {
 .overprint {position:absolute;inset:var(--tear) auto var(--tear) 12%;width:12%;display:grid;place-items:center}
 .overprint b {writing-mode:vertical-rl;rotate:180deg;white-space:nowrap;
   font:normal min(10cqw,12cqh)/1 Anton;color:color-mix(in srgb,#f1371e 19%,var(--paper))}
-@media(max-width:899px){.overprint{display:none}}
+@media(max-width:899px){
+  .overprint {left:auto;right:1%;width:16%}
+  .overprint b {font-size:min(15cqw,14cqh);rotate:177deg}
+}
 :is(.highlights,.other) a:nth-of-type(odd) small {rotate:-7deg}
 :is(.highlights,.other) a:nth-of-type(even) small {rotate:6deg}
 .wall li:nth-child(odd) strong {transform:skewY(-4deg)}
@@ -1605,8 +1615,52 @@ main>section:not(.track,.wall),main>article,.wall li {
   .front .ghost-type {inset:37% auto 25% 3%;width:18%}
   .end .ghost-type {right:2%;top:5%;bottom:56%;width:14%}
   .highlights .ghost-type {right:2%}
-  .bio .ghost-type,.wall li .ghost-type {display:none}
+  .bio .ghost-type {z-index:-1;right:auto;left:1%;width:15%;top:36%}
+  .wall li:nth-child(n) .ghost-type {left:auto;right:1%;width:17%;top:45%}
   .scene .ghost-type {width:8%}
 }
 .other .ghost-type {right:6%;width:10%}
 .ghost-type {overflow:clip}
+
+.education .ghost-type {right:1%;width:13%}
+.education .ghost-type b {color:#ad2116}
+.about article:first-of-type .overprint b {color:#40201b}
+.about article:last-child .overprint {left:46%}
+.overprint b,.ghost-type b {mask-image:url(/assets/press.svg)}
+.overprint b {letter-spacing:-.035em}
+@media(max-width:899px){
+  .about article:last-child .overprint {left:auto}
+}
+
+/* One fixed ink mask over each bank of rolling type. */
+.counter {
+  display:inline-block;
+  vertical-align:baseline;
+  white-space:nowrap;
+  overflow:clip;
+  line-height:1.12;
+}
+.metrics .counter,.education small.counter {mask-image:url(/assets/press.svg)}
+.counter i {
+  position:relative;
+  display:inline-block;
+  font:inherit;
+  text-align:center;
+}
+.counter:not(small) i {width:.48em}
+@media(prefers-reduced-motion:no-preference){
+  .counter i::before {
+    content:attr(data-faces) / "";
+    white-space:pre;
+    position:absolute;
+    bottom:100%;
+    left:50%;
+    transform:translateX(-50%);
+  }
+  .counter i {animation:roll-in .98s cubic-bezier(.22,.62,.22,1) backwards}
+  @keyframes roll-in {
+    from {transform:translateY(600%)}
+    86% {transform:translateY(-4%)}
+    to {transform:translateY(0)}
+  }
+}

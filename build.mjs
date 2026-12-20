@@ -1,4 +1,6 @@
-import { rmSync, cpSync, mkdirSync, writeFileSync } from "node:fs";
+import { rmSync, cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+
+const transitionHooks = readFileSync("site/transitions.js", "utf8");
 
 const pages = [
   ["/", "Home", "cover"],
@@ -130,7 +132,7 @@ const stories = {
       <h2>D.J. Sanghvi College of Engineering</h2>
       <p>B.Tech in Computer Science and Engineering (Data Science)</p>
       <small>2023–2027 · Expected graduation 2027</small>
-      <strong>9.35<em>/10</em></strong><small>CGPA</small>
+      <strong><span class="counter">9.35</span><em>/10</em></strong><small class="counter">CGPA</small>
       <div class="junior"><h3>Shri L. R. Tiwari Jr. College</h3>
         <small>Higher Secondary Education</small>
       </div>
@@ -234,7 +236,7 @@ const stories = {
       "Published research / Biosignals",
       "Detecting hunger blindness",
       `<p>Our study explored hunger detection in neurodivergent individuals. The model could abstain when the evidence was uncertain. That makes coverage essential to interpreting its score.</p>
-    <figure><figcaption>Published results · Three participants</figcaption><div class="metrics"><span>62.4%<small>Pooled macro-F1</small></span><span>41.2%<small>Coverage</small></span></div>
+    <figure><figcaption>Published results · Three participants</figcaption><div class="metrics"><span><span class="counter">62.4%</span><small>Pooled macro-F1</small></span><span><span class="counter">41.2%</span><small class="counter">Coverage</small></span></div>
     <div class="meter"></div><small>41.2% predicted &nbsp; / &nbsp; 58.8% abstained</small></figure>
     <p>Coverage describes how often the model returned a prediction. The results need validation with a larger cohort.</p>`,
       source(
@@ -287,8 +289,8 @@ for (const page of [...pages, ...projects]) {
 <title>${title} — Akshat Singh</title>
 <link rel="preload" href="/assets/anton.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/${id === "cover" ? "bridge" : id === "contact" ? "block" : "city"}.webp" as="image">
+<script data-routes='${JSON.stringify([...pages,...projects].map(([path,,key])=>[path,key]))}'>${transitionHooks}</script>
 <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/pages.css">
-<script defer src="/transitions.js" data-routes='${JSON.stringify([...pages,...projects].map(([path,,key])=>[path,key]))}'></script>
 
 <script src="/lenis.min.js" defer></script>
 <script src="/motion.js" defer></script></head>

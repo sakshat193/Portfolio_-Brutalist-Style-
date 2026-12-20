@@ -82,18 +82,25 @@ function selectPlate(link) {
   plates.forEach((plate, i) => plate.classList.toggle("selected", i === selected));
 }
 links.forEach((link) => {
-  link.addEventListener("click",event=>{
-    if(event.button || event.altKey || event.metaKey || event.ctrlKey || event.shiftKey ||
-       link.pathname!==location.pathname)return;
-    event.preventDefault();
-    window.scrollTo({top:0,behavior:"instant"});
-    menu.querySelector("summary").focus({preventScroll:true});
-    closeIndex();
-  });
   const show = () => selectPlate(link);
   link.addEventListener("pointerenter", show);
   link.addEventListener("focus", show);
 });
+document.addEventListener("click", event => {
+  const link = event.target.closest("a[href]");
+  if (!link || event.defaultPrevented || event.button || event.altKey || event.metaKey ||
+      event.ctrlKey || event.shiftKey || link.target || link.hasAttribute("download") ||
+      link.origin !== location.origin || link.pathname !== location.pathname ||
+      link.hash || link.search !== location.search) return;
+  event.preventDefault();
+  window.replayPage(() => {
+    finishIndex();
+    if (scroller) scroller.scrollTo(0, { immediate: true, force: true });
+    else window.scrollTo({ top: 0, behavior: "instant" });
+    (index.contains(link) ? summary : document.querySelector(".brand")).focus({preventScroll:true});
+  });
+});
+
 addEventListener("pagehide",finishIndex);
 // Keep the photograph outside the two title strips. The paper and
 // moving ink beneath remain continuous through the reverse type.
@@ -407,11 +414,11 @@ if (track) {
   reduced.addEventListener("change", setup);
 }
 
+let scroller;
 if (window.Lenis) {
-  let scroll;
   function configureScroll() {
-    scroll?.destroy();
-    scroll = reduced.matches
+    scroller?.destroy();
+    scroller = reduced.matches
       ? null
       : new Lenis({
           autoRaf: true,
@@ -422,7 +429,7 @@ if (window.Lenis) {
   configureScroll();
   reduced.addEventListener("change", configureScroll);
   menu.addEventListener("toggle", () =>
-    menu.open ? scroll?.stop() : scroll?.start(),
+    menu.open ? scroller?.stop() : scroller?.start(),
   );
 }
 
@@ -575,7 +582,8 @@ function linePrint(p) {
     [".front","MUMBAI"],[".highlights","IN BRIEF"],[".bio","BACKGROUND"],
     [".cover .scene","EVIDENCE"],[".gallery","ARCHIVE"],[".other","MORE"],
     [".end","CONTACT"],[".signal .scene","STUDY"],[".wall li:first-child","BUILD"],
-    [".wall li:nth-child(3)","LEARNING"]
+    [".wall li:nth-child(3)","LEARNING"],[".wall li:nth-child(2)","IMPACT"],
+    [".wall li:last-child","CODE"],[".education","DJSCE"]
   ];
   for(const [selector,word] of prints){
     const section=document.querySelector(selector);
@@ -588,19 +596,17 @@ function linePrint(p) {
     box.append(ink);
     section.prepend(box);
   }
-  if(!document.body.classList.contains("about")){
-    for(const article of document.querySelectorAll("main>article")){
-      const layer=document.createElement("div");
-      layer.className="ink-window";
-      layer.setAttribute("aria-hidden","true");
-      const type=document.createElement("div");
-      type.className="overprint";
-      const tag=document.createElement("b");
-      tag.textContent=labels.pop();
-      type.append(tag);
-      layer.append(type);
-      article.append(layer);
-    }
+  for(const article of document.querySelectorAll("main>article")){
+    const layer=document.createElement("div");
+    layer.className="ink-window";
+    layer.setAttribute("aria-hidden","true");
+    const type=document.createElement("div");
+    type.className="overprint";
+    const tag=document.createElement("b");
+    tag.textContent=labels.pop();
+    type.append(tag);
+    layer.append(type);
+    article.append(layer);
   }
   // Compute each trail in document space, then project it into the visible
   // backgrounds. Reversing scroll never reverses the clock.
@@ -699,4 +705,29 @@ function linePrint(p) {
   compact.addEventListener("change",syncStreams);
   reduced.addEventListener("change",syncStreams);
   syncStreams();
+}
+
+// Keep the final text in the document. Only the extra reel faces are decorative.
+const counters = document.querySelectorAll(".counter");
+if (counters.length && "IntersectionObserver" in window) {
+  const rolls = new IntersectionObserver(entries => {
+    for (const {target, intersectionRatio} of entries) {
+      if (intersectionRatio < .55) continue;
+      rolls.unobserve(target);
+      if (reduced.matches) continue;
+      const value = target.textContent;
+      const faces = [...value].map((char, i) => {
+        if (!/[a-z0-9]/i.test(char)) return char;
+        const alphabet = /\d/.test(char) ? "0123456789" : "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        const end = alphabet.indexOf(char.toUpperCase()) + alphabet.length;
+        const reel = document.createElement("i");
+        reel.textContent = char;
+        reel.dataset.faces = [...alphabet.repeat(2).slice(end - 6, end)].join("\n");
+        reel.style.animationDelay = i * 65 + "ms";
+        return reel;
+      });
+      target.replaceChildren(...faces);
+    }
+  }, {threshold: .55});
+  counters.forEach(el => rolls.observe(el));
 }

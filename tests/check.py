@@ -65,7 +65,10 @@ with sync_playwright() as p:
         page = browser.new_page(viewport=dict(width=width,height=height),device_scale_factor=.65)
         page.add_init_script("""addEventListener('pagereveal',e=>{
             window.printReady=e.viewTransition?.finished
-            requestAnimationFrame(()=>window.turn=document.documentElement.dataset.turn)
+            e.viewTransition?.ready.then(()=>{
+                window.turn=document.documentElement.dataset.turn
+                window.mask=getComputedStyle(document.documentElement,"::view-transition-new(root)").animationName
+            },err=>window.turn=err.message)
         })""")
         errors = []
         page.on("pageerror",lambda err: errors.append(f"{page.url} {err}"))
@@ -78,7 +81,25 @@ with sync_playwright() as p:
                 assert page.locator(selector).evaluate_all("els=>els.map(a=>a.pathname)")==nav
             if page.evaluate("document.documentElement.scrollWidth>innerWidth"):
                 errors.append("Overflow "+path)
+            assert page.locator(".ghost-type b,.overprint b").first.is_visible(), path
             shot(i)
+            if path==nav[6]:
+                assert page.locator(".end .print").evaluate("el=>getComputedStyle(el,'::before').clipPath==='none'")
+                for fraction in (.8,.45,.25,.8):
+                    gap=page.locator(".end").evaluate("""async (el,f)=>{
+                        scrollTo(0,scrollY+el.getBoundingClientRect().bottom-innerHeight*f)
+                        await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
+                        return el.getBoundingClientRect().bottom-el.querySelector(".print").getBoundingClientRect().bottom
+                    }""",fraction)
+                    assert abs(gap)<1, (width,gap)
+            if path in (nav[1],nav[4]):
+                counters=page.locator(".counter")
+                counters.first.evaluate("el=>el.scrollIntoView({block:'center'})")
+                page.wait_for_function("()=>document.querySelector('.counter i')?.getAnimations().length")
+                assert counters.first.evaluate("el=>el.querySelectorAll('i').length===3")
+                page.evaluate("()=>Promise.all([...document.querySelectorAll('.counter i')].flatMap(i=>i.getAnimations().map(a=>a.finished)))")
+                assert counters.all_text_contents()==(["9.35","CGPA"] if i==1 else ["62.4%","41.2%","Coverage"])
+                page.evaluate("scrollTo(0,0)")
             if path=="/":
                 check_cover()
                 page.evaluate("scrollTo(0,0)")
@@ -209,7 +230,18 @@ with sync_playwright() as p:
             assert page.locator("details nav").evaluate("el=>el.scrollWidth<=el.clientWidth && el.scrollHeight<=el.clientHeight")
         page.locator("details a").first.click()
         page.locator("details nav").wait_for(state="hidden")
+        page.wait_for_selector('html[data-turn="replay"]',state="attached")
+        page.wait_for_selector('html[data-turn]',state="detached")
         assert page.evaluate("scrollY")==0
+        for dest,mask in [(1,"turn"),(2,"shutter")]:
+            page.locator(f'main a[href="{nav[dest]}"]').first.click()
+            page.wait_for_url(base+nav[dest])
+            wait_for_print()
+            assert page.evaluate("[window.turn,window.mask]")==["forward",mask], (width,dest,page.evaluate("[window.turn,window.mask]"))
+            page.locator(".brand").click()
+            page.wait_for_url(base+"/")
+            wait_for_print()
+            assert page.evaluate("window.turn")=="back"
         page.locator("summary").click()
         page.wait_for_timeout(300)
         page.keyboard.press("Escape")
@@ -225,7 +257,7 @@ with sync_playwright() as p:
             link.click()
             page.wait_for_url(base+url)
             wait_for_print()
-            assert page.evaluate("window.turn")=="forward"
+            assert page.evaluate("window.turn")=="forward", (width,url,page.evaluate("window.turn"),errors)
             page.go_back()
             page.wait_for_url(base+nav[3])
             wait_for_print()
@@ -256,6 +288,8 @@ with sync_playwright() as p:
                 assert page.locator(".assembly").inner_text().strip()=="INTERNSHIPS"
                 assert page.locator(".assembly-note").inner_text().strip()=="APOLLO GLOBAL MANAGEMENT · SOFITRA ANALYTICS"
         page.goto(base+nav[4])
+        page.locator(".metrics").scroll_into_view_if_needed()
+        assert not page.locator(".counter i").count()
         assert page.locator(".question").evaluate("el=>getComputedStyle(el).opacity")=="1"
         print(width,errors,flush=True)
         assert not errors

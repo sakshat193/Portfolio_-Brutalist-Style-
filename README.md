@@ -1,6 +1,6 @@
 # Akshat Singh — The City in Type
 
-Seven primary pages and two project case studies. Build with Node.js 22 or newer. The animated index uses a local copy of GSAP.
+Seven primary pages and two project case studies. Build with Node.js 22 or newer. The animated index uses the Web Animations API.
 
 ## Local preview
 
@@ -89,4 +89,4 @@ stateDiagram-v2
   Reading --> Reading: Scroll either way, jump to top or skip to content
 ```
 
-The menu clips moving prints inside a fixed frame. Short screens retain vertical access to every link. Home and Experience scrub the same glyph positions in both directions. Reduced motion uses static layouts and immediate menu changes. Same-route visits, external links and email follow browser defaults. Browsers without cross-document view transitions use ordinary navigation.
+The menu clips moving prints inside a fixed frame. Short screens retain vertical access to every link. Home and Experience scrub the same glyph positions in both directions. Reduced motion uses static layouts and immediate menu changes. Selecting the current chapter replays its mask and returns to the top. External links and email follow browser defaults. Browsers without cross-document view transitions use ordinary navigation.

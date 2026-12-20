@@ -17,14 +17,20 @@
     const to = rank(activation.entry);
     if (from < 0 || to < 0 || from === to) return vt.skipTransition();
 
-    const root = document.documentElement;
     const earlier = routes[Math.min(from, to)][1];
     const later = routes[Math.max(from, to)][1];
+    applyMask(vt, earlier, later, from < to ? "forward" : "back");
+  }
+
+  let current;
+  function applyMask(vt, earlier, later, direction) {
+    current = vt;
+    const root = document.documentElement;
     const masks = {
       apollo: "shutter", cryptix: "shutter", towers: "split",
       contact: "split", signal: "swell",
     };
-    root.dataset.turn = from < to ? "forward" : "back";
+    root.dataset.turn = direction;
     root.style.setProperty("--mask", masks[later] || "turn");
     if (["cover", "projects"].includes(earlier) && ["cryptix", "towers"].includes(later)) {
       const poster = document.querySelector("." + later + "-print");
@@ -34,11 +40,19 @@
         root.dataset.print = later;
     }
     vt.finished.finally(() => {
+      if (current !== vt) return;
+      current = null;
       delete root.dataset.turn;
       delete root.dataset.print;
       root.style.removeProperty("--mask");
     });
   }
+  window.replayPage = update => {
+    if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches)
+      return update();
+    const vt = document.startViewTransition(update);
+    applyMask(vt, null, document.body.classList[0], "replay");
+  };
   addEventListener("pageswap", e => transition(e, e.activation));
   addEventListener("pagereveal", e => transition(e, window.navigation?.activation));
 })();
